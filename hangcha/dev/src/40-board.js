@@ -202,6 +202,19 @@ function railHtml() {
   var B = function (k, n, label) { return '<button class="' + (t === k ? 'on' : '') + '" data-a="sideTab" data-v="' + k + '"' + (c ? '' : ' disabled') + ' title="' + label + '" aria-label="' + label + '"><b>' + n + '</b><span>' + label + '</span></button>'; };
   return '<nav class="rail">' + B('items', '1', '안건') + B('notes', '2', '노트') + '</nav>';
 }
+/* 오른쪽 위 큰 탭: 안건 | 노트. 노트가 있으면 점 */
+function sideTabsHtml(c) {
+  var t = ui.sideTab || 'items', any = hasNote(c, '') || (c.steps || []).some(function (s) { return hasNote(c, s.id); });
+  return '<div class="stabs" role="tablist"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
+    '<button role="tab" class="' + (t === 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="notes">✎ 노트' + (any ? '<i class="nd" title="노트 있음"></i>' : '') + '</button></div>';
+}
+/* 안건 탭에서도 지금 단계 노트 첫 줄을 보여주고, 누르면 바로 노트 쓰기 */
+function notePeekHtml(c) {
+  var cur = curStep(c), sid = cur ? cur.id : '', n = noteOf(c, sid) || {};
+  var lines = ((n.us || '') + '\n' + (n.cu || '')).split('\n').filter(function (l) { return l.trim(); });
+  return '<button class="npeek" data-a="noteStep" data-id="' + sid + '"><span class="nl">✎ ' + (cur ? esc(cur.no) + '단계 노트' : '노트') + '</span>' +
+    (lines.length ? '<span class="tx">' + esc(lines[0]) + (lines.length > 1 ? ' 외 ' + (lines.length - 1) + '줄' : '') + '</span>' : '<span class="tx mut">여기 눌러서 우리 · 고객 노트 쓰기</span>') + '<span class="go">쓰기 →</span></button>';
+}
 function noteOf(c, stepId) { return IX.note[c.id + '|' + (stepId || '')] || null; }
 function hasNote(c, stepId) { var n = noteOf(c, stepId); return !!(n && ((n.us || '').trim() || (n.cu || '').trim())); }
 function noteStepId(c) {
@@ -210,7 +223,7 @@ function noteStepId(c) {
 }
 function notesSideHtml(c) {
   var sid = noteStepId(c), st = stepById(c, sid), n = noteOf(c, sid) || {};
-  var h = '<aside class="panel side" data-sc="side">' + caseHeadHtml(c);
+  var h = '<aside class="panel side" data-sc="side">' + sideTabsHtml(c) + caseHeadHtml(c);
   if ((c.steps || []).length) h += '<div class="dots">' + c.steps.map(function (s) {
     return '<button class="d ' + (s.st === 'done' ? 'done' : s.st === 'doing' ? 'now' : s.st === 'skip' ? 'skip' : '') + (s.id === sid ? ' pick' : '') + (hasNote(c, s.id) ? ' hasnote' : '') + '" data-a="noteStep" data-id="' + s.id + '" title="' + esc(s.no + ' ' + s.name) + '">' + esc(s.no) + '</button>';
   }).join('') + '</div>';
@@ -231,7 +244,7 @@ function sideHtml() {
   if (ui.sideTab === 'notes') return notesSideHtml(c);
   var ci = caseItems(c.id);
   var logs = logsOf(c.id).filter(function (l) { return !(l.from === 'sys' && l.itemId); }).sort(function (a, b) { return b.t - a.t; });
-  var h = '<aside class="panel side" data-sc="side">' + caseHeadHtml(c) + dotsHtml(c) + stepLineHtml(c);
+  var h = '<aside class="panel side" data-sc="side">' + sideTabsHtml(c) + caseHeadHtml(c) + dotsHtml(c) + stepLineHtml(c) + notePeekHtml(c);
   h += '<div class="sec">' + itemsSecHtml(c, ci) + '</div>';
   h += '<div class="sec" style="gap:4px"><div class="row" style="margin-bottom:2px"><strong style="font-size:16px;font-weight:700">이 건 기록</strong><span class="mut s14">' + logs.length + '</span><button class="btn sm sp" data-a="mailOpen" data-id="' + c.id + '">메일 여러 통 붙이기</button></div>' +
     logAddHtml('logAdd', '+ 메일 · 메모 한 줄 쓰고 Enter') +

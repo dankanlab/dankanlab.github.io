@@ -84,6 +84,7 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
+    '<button data-a="install">앱으로 설치 (주소창 없이 열기)</button>' +
     '<button data-a="companies">업체 관리</button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
     '<button data-a="export">파일로 내보내기</button>' +
@@ -171,3 +172,13 @@ function selectCase(id, keepItem) {
   if (ui.sel !== id) { ui.showDone = false; ui.selStep = ''; ui.logAdd.text = ''; if (!keepItem) ui.openItem = ''; }
   ui.sel = id; saveUi(); render();
 }
+
+/* 앱으로 설치: 크롬·엣지는 설치 창을 바로 띄우고, 안 되면 방법을 알려줌 */
+var bip = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); bip = e; });
+ACT.install = function () {
+  ui.menu = false; render();
+  if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) { toast('이미 앱으로 열려 있어'); return; }
+  if (bip) { var e = bip; bip = null; e.prompt(); return; }
+  toast('크롬: 오른쪽 위 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치. 엣지: … → 앱 → 이 사이트를 앱으로 설치'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { document.getElementById('toast').innerHTML = ''; }, 12000);
+};
