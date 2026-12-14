@@ -351,3 +351,12 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .linking .ln.lsrc{cursor:pointer}
 .linking td.cell{pointer-events:none}
 .linking td.cell .ln.ltgt,.linking td.cell .ln.lsrc{pointer-events:auto}
+/* 새 버전 업데이트 막이 */
+#upd{position:fixed;inset:0;z-index:100;background:rgba(20,25,35,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#upd .bx{background:#fff;border-radius:14px;padding:28px 28px 22px;width:380px;max-width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(21,24,29,.3)}
+#upd strong{font-size:20px;font-weight:700}
+#upd .btn{height:48px;font-size:17px}
+.cdot.sm{width:10px;height:10px;border-width:1.5px;border-color:#8A93A0;box-shadow:none;margin:0 3px}
+.linking .ln.ltgt.lsame{opacity:.6}
+.linking .ln.ltgt.lsame:hover{opacity:1}
+.linking .ln.ltgt:not(.lsame){box-shadow:inset 0 0 0 1px #C9D7F5}

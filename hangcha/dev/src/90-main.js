@@ -46,15 +46,22 @@ function init() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
   // 새 빌드 확인: 깃허브가 옛 index.html 을 몇 분 붙잡아 두므로, 주소 뒤에 ?v=빌드 를 붙여 새 파일로 다시 엶
   if (/[?&]v=\d+/.test(location.search) && !location.hash) history.replaceState(null, '', location.pathname);
+  // 새 빌드가 있으면 화면 전체를 막고 '업데이트' 버튼만 보여줌. 눌러야 넘어감
+  function verGate(b) {
+    if (document.getElementById('upd')) return;
+    var d = document.createElement('div'); d.id = 'upd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = '<div class="bx"><strong>새 버전이 나왔어</strong><span>업데이트해야 계속 쓸 수 있어. 써 둔 건 그대로 남아.</span><button class="btn pri" type="button">업데이트</button><span class="mut s14">지금 ' + CFG.build + ' → 새 ' + b + '</span></div>';
+    document.body.appendChild(d);
+    var btn = d.querySelector('button'); btn.focus();
+    btn.onclick = function () { btn.disabled = true; btn.textContent = '여는 중…'; try { persist(); } catch (e) {} setTimeout(function () { location.replace(location.pathname + '?v=' + b); }, 300); };
+  }
   function checkVer() {
-    if (location.protocol !== 'https:' || document.hidden || typing() || ui.modal) return;
+    if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1') return;
     fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
-      if (!v || !(v.build > CFG.build)) return;
-      try { if (sessionStorage.getItem('hc_upd') === String(v.build)) return; sessionStorage.setItem('hc_upd', String(v.build)); } catch (e) {}
-      if (!typing()) location.replace(location.pathname + '?v=' + v.build);
+      if (v && v.build > CFG.build) verGate(v.build);
     }).catch(function () {});
   }
-  setTimeout(checkVer, 3000); setInterval(checkVer, 5 * MIN);
+  checkVer(); setInterval(checkVer, 5 * MIN);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVer(); });
 }
 init();
