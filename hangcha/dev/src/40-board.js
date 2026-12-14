@@ -17,8 +17,9 @@ function lineHtml(it, where) {
   var s = showSide(it), late = isLate(it), open = ui.openItem === it.id && where === 'board';
   var chips = (s === 'wait' || isEsc(it) ? whoChip(it.who) : '') + chipHtml(dueChip(it));
   var txt = esc(itemText(it));
-  var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
+  var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId && showSide(it) !== 'done' ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
   var h = '<div class="ln' + (late ? ' late' : '') + (s === 'done' ? ' done' : '') + (open ? ' open' : '') + lkCls + '" draggable="' + (s === 'done' ? 'false' : 'true') + '" data-a="itemOpen" data-id="' + it.id + '">';
+  if (lkCls.indexOf('ltgt') >= 0) h += '<span class="cdot" aria-label="여기에 연결"></span>';
   if (s === 'wait') h += CLOCK;
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
   var lc = linkColor(it);
@@ -103,7 +104,9 @@ function boardHtml() {
       '<span class="tx" style="flex:none;max-width:100%">' + esc(d.co.name + ' ' + d.c.name + ' · ' + (isEsc(it) ? it.text + ' 답 없음, ' + afterWord(it) : it.text + (it.side === 'wait' ? ' 답 기한' : ''))) + '</span></button>';
   }).join('');
   var more = dues.length > 6 ? ' · 그 밖에 ' + (dues.length - 6) + '개' : '';
-  return '<main class="main board"><section class="panel" style="flex:1">' +
+  var LF = ui.linkFrom && IX.item[ui.linkFrom];
+  var banner = LF ? '<div class="linkbar"><span class="cdot on"></span><span class="tx"><b>' + esc(itemText(LF)) + '</b>에 연결할 줄의 점을 눌러. 다시 누르면 끊겨.</span><button class="btn md pri" data-a="linkEnd">완료</button></div>' : '';
+  return '<main class="main board' + (LF ? ' linking' : '') + '"><section class="panel" style="flex:1">' + banner +
     '<div class="row" style="gap:10px;padding:14px 20px 10px"><h2 style="font-size:18px;font-weight:700">전체 판</h2><span class="mut s14">칸을 누르고 쓰고 Enter. 체크하면 끝. 줄을 옆 칸으로 끌면 공이 넘어가.</span></div>' +
     '<div class="scroll" data-sc="board" style="flex:1;padding:0 8px">' + body + '</div>' +
     '<div class="strip"><div class="row" style="align-items:baseline;gap:10px"><strong style="font-size:16px;font-weight:700">시간순으로</strong><span class="mut s14">지난 것 먼저, 그다음 가까운 순. 기다리던 답이 시간 안에 안 오면 빨갛게 바뀌고 내 차례로 넘어와.' + more + '</span></div>' +
@@ -438,6 +441,13 @@ ACT.stepPop = function (el, e) {
   render();
 };
 function popHtml() {
+  if (ui.pop.type === 'item') {
+    var it = IX.item[ui.pop.id]; if (!it) return '';
+    var g = groupIds(it).length;
+    return '<div class="pop" style="left:' + ui.pop.x + 'px;top:' + ui.pop.y + 'px"><div class="ph tx" style="max-width:260px">' + esc(itemText(it)) + '</div>' +
+      '<button data-a="linkStart" data-id="' + it.id + '">연결하기</button>' +
+      (it.ref && IX.item[it.ref] ? '<button data-a="unlink" data-id="' + it.id + '">연결 끊기</button>' : g ? '<button data-a="unlinkAll" data-id="' + it.id + '">이 줄에 이어진 것 모두 끊기</button>' : '') + '</div>';
+  }
   var p = ui.pop, c = IX.cs[p.caseId], s = c && stepById(c, p.stepId); if (!s) return '';
   var B = function (v, t) { return '<button data-a="stepSet" data-v="' + v + '">' + t + '</button>'; };
   return '<div class="pop" style="left:' + p.x + 'px;top:' + p.y + 'px"><div class="ph">' + esc(s.no + ' ' + s.name) + (s.orphan ? ' · 틀에서 빠짐' : '') + '</div>' +
@@ -482,8 +492,18 @@ function linkClick(id) {
     child.ref = parent.id; touch('items', child);
   });
 }
-ACT.linkStart = function (el, e) { e.stopPropagation(); var it = IX.item[el.getAttribute('data-id')]; if (!it) return; ui.linkFrom = it.id; ui.add = null; render(); toast('이을 안건을 눌러. 한 번 더 누르면 풀려. 다 했으면 Esc'); };
-ACT.unlink = function (el) { var it = IX.item[el.getAttribute('data-id')]; if (it) change(function () { it.ref = ''; touch('items', it); }); };
+ACT.linkStart = function (el, e) { if (e) e.stopPropagation(); var it = IX.item[el.getAttribute('data-id')]; ui.pop = null; if (!it) { render(); return; } ui.linkFrom = it.id; ui.add = null; ui.openItem = ''; render(); };
+ACT.linkEnd = function () { ui.linkFrom = ''; render(); };
+ACT.unlink = function (el) { var it = IX.item[el.getAttribute('data-id')]; ui.pop = null; if (it) change(function () { it.ref = ''; touch('items', it); }, '연결을 끊었어'); else render(); };
+ACT.unlinkAll = function (el) { var it = IX.item[el.getAttribute('data-id')]; ui.pop = null; if (!it) { render(); return; } change(function () { (IX.kids[it.id] || []).forEach(function (k) { var x = IX.item[k]; if (x) { x.ref = ''; touch('items', x); } }); }, '연결을 모두 끊었어'); };
+/* 줄 우클릭(폰은 길게 누르기) → 연결하기 메뉴 */
+document.addEventListener('contextmenu', function (e) {
+  var ln = e.target.closest && e.target.closest('.ln[data-id]'); if (!ln || ui.linkFrom) return;
+  if (e.target.closest('input,textarea')) return;
+  e.preventDefault();
+  ui.pop = { type: 'item', id: ln.getAttribute('data-id'), x: Math.max(8, Math.min(e.clientX, window.innerWidth - 280)), y: Math.min(e.clientY + 4, window.innerHeight - 140) };
+  render();
+});
 var hoverGroup = '';
 function groupIds(it) { var r = linkRoot(it); if (!r) return []; return [r.id].concat(IX.kids[r.id] || []); }
 function drawLinks() {

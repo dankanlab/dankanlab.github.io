@@ -337,3 +337,17 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
   textarea.note{min-height:140px;height:140px}
   .stepln-wrap .row{flex-wrap:wrap}
 }
+/* 연결하기 모드: 연결할 수 있는 줄의 점만 살리고 나머지는 흐리게 */
+.linkbar{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:8px 12px;border-radius:10px;background:#E8EFFD;border:1px solid #9DB6EE;font-size:15px}
+.linkbar .tx{flex:1;min-width:0}
+.cdot{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #2459D9;background:#fff;box-shadow:0 0 0 3px rgba(36,89,217,.15)}
+.cdot.on,.ln.lon .cdot{background:#2459D9}
+.linking .bd th,.linking .bd .cs,.linking .cellplus,.linking .none,.linking .strip,.linking .side,.linking .rail,.linking .ln:not(.lsrc):not(.ltgt){opacity:.25;pointer-events:none}
+.linking .ln .qa,.linking .ln input[type=checkbox]{display:none}
+.linking .ln.ltgt{cursor:pointer;box-shadow:none;background:#fff}
+.linking .ln.ltgt:hover{background:#F1F5FE}
+.linking .ln.ltgt:hover .cdot{background:#9DB6EE}
+.linking .ln.lon{background:#E8EFFD}
+.linking .ln.lsrc{cursor:pointer}
+.linking td.cell{pointer-events:none}
+.linking td.cell .ln.ltgt,.linking td.cell .ln.lsrc{pointer-events:auto}
