@@ -117,6 +117,7 @@ var ACT = {}, CHG = {}, ENT = {};
 function closeFloat() { var had = ui.menu || ui.pop; ui.menu = false; ui.pop = null; return had; }
 document.addEventListener('click', function (e) {
   var t = e.target;
+  if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"]')) { closeFloat(); render(); return; } }
   var el = t.closest('[data-a]');
   if (!el) return;

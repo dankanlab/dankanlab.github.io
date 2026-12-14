@@ -1,5 +1,6 @@
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
+var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
 var DAY = 86400000, HOUR = 3600000, MIN = 60000;
 var WD = '일월화수목금토';
 function now() { return Date.now(); }

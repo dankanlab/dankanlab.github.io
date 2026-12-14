@@ -1,9 +1,10 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":11};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":12};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
+var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
 var DAY = 86400000, HOUR = 3600000, MIN = 60000;
 var WD = '일월화수목금토';
 function now() { return Date.now(); }
@@ -654,6 +655,7 @@ var ACT = {}, CHG = {}, ENT = {};
 function closeFloat() { var had = ui.menu || ui.pop; ui.menu = false; ui.pop = null; return had; }
 document.addEventListener('click', function (e) {
   var t = e.target;
+  if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"]')) { closeFloat(); render(); return; } }
   var el = t.closest('[data-a]');
   if (!el) return;
@@ -742,7 +744,7 @@ function lineHtml(it, where) {
   var chips = (s === 'wait' || isEsc(it) ? whoChip(it.who) : '') + chipHtml(dueChip(it));
   var txt = esc(itemText(it));
   var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId && showSide(it) !== 'done' ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
-  var h = '<div class="ln' + (late ? ' late' : '') + (s === 'done' ? ' done' : '') + (open ? ' open' : '') + lkCls + '" draggable="' + (s === 'done' ? 'false' : 'true') + '" data-a="itemOpen" data-id="' + it.id + '">';
+  var h = '<div class="ln' + (late ? ' late' : '') + (s === 'done' ? ' done' : '') + (open ? ' open' : '') + lkCls + '" draggable="' + (s === 'done' || TOUCH ? 'false' : 'true') + '" data-a="itemOpen" data-id="' + it.id + '">';
   if (lkCls.indexOf('ltgt') >= 0) { var opp = (showSide(LF) === 'wait') !== (s === 'wait'); if (!opp) h = h.replace('class="ln', 'class="ln lsame'); h += '<span class="cdot' + (opp ? '' : ' sm') + '" aria-label="여기에 연결"></span>'; }
   if (s === 'wait') h += CLOCK;
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
@@ -880,6 +882,7 @@ function itemCardHtml(it, c) {
   else if (s === 'wait') h += B('itReply', '회신 필요', 'edit') + B('itDone', '종료') + B('itToMe', '내 차례로');
   else if (s === 'me') h += B('itDone', '끝') + B('itAsk', '+ 답 기다림', 'edit');
   else h += B('itReopen', '다시 열기');
+  if (s !== 'done') h += '<button class="btn md" data-a="linkStart" data-id="' + it.id + '">연결하기</button>';
   h += '<button class="btn md txt danger sp" data-a="itDelete" data-id="' + it.id + '">지우기</button></div>';
   if (s !== 'done') h += logAddHtml('itLog', '+ 이 안건에 메일 · 메모 한 줄');
   return h + '</div>';
@@ -1320,6 +1323,20 @@ CHG.itemRef = function (el) {
 };
 
 ACT.sideClose = function () { ui.sel = ''; ui.openItem = ''; ui.add = null; render(); };
+
+/* 폰·폴드: 길게 누르면 연결하기 메뉴 (끌기와 겹치지 않게 터치에선 끌기를 끔) */
+var lpT = 0, lpX = 0, lpY = 0;
+document.addEventListener('touchstart', function (e) {
+  var ln = e.target.closest && e.target.closest('.ln[data-id]'); clearTimeout(lpT); lpT = 0;
+  if (!ln || ui.linkFrom || e.touches.length > 1 || e.target.closest('input,textarea,button')) return;
+  var t = e.touches[0]; lpX = t.clientX; lpY = t.clientY;
+  lpT = setTimeout(function () {
+    ui.pop = { type: 'item', id: ln.getAttribute('data-id'), x: Math.max(8, Math.min(lpX, window.innerWidth - 280)), y: Math.min(lpY + 8, window.innerHeight - 140) };
+    lpT = -1; window.__lpAt = Date.now(); render();
+  }, 550);
+}, { passive: true });
+document.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (lpT > 0 && (Math.abs(t.clientX - lpX) > 8 || Math.abs(t.clientY - lpY) > 8)) { clearTimeout(lpT); lpT = 0; } }, { passive: true });
+document.addEventListener('touchend', function (e) { if (lpT === -1) { window.__lpAt = Date.now(); if (e.cancelable) e.preventDefault(); lpT = 0; return; } clearTimeout(lpT); lpT = 0; });
 
 /* ───────── 건 작업판 (D안) ───────── */
 function allOpen() {
