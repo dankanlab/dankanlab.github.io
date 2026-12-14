@@ -44,5 +44,17 @@ function init() {
     if (e.key === docKey() && e.newValue) { try { doc = normDoc(JSON.parse(e.newValue)); reindex(); undoStack = []; later(); } catch (x) {} }
   });
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  // 새 빌드 확인: 깃허브가 옛 index.html 을 몇 분 붙잡아 두므로, 주소 뒤에 ?v=빌드 를 붙여 새 파일로 다시 엶
+  if (/[?&]v=\d+/.test(location.search) && !location.hash) history.replaceState(null, '', location.pathname);
+  function checkVer() {
+    if (location.protocol !== 'https:' || document.hidden || typing() || ui.modal) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || !(v.build > CFG.build)) return;
+      try { if (sessionStorage.getItem('hc_upd') === String(v.build)) return; sessionStorage.setItem('hc_upd', String(v.build)); } catch (e) {}
+      if (!typing()) location.replace(location.pathname + '?v=' + v.build);
+    }).catch(function () {});
+  }
+  setTimeout(checkVer, 3000); setInterval(checkVer, 5 * MIN);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVer(); });
 }
 init();
