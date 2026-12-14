@@ -1,0 +1,167 @@
+/* ───────── 화면 상태 ───────── */
+var ui = { tab: 'board', sel: '', add: null, openItem: '', showDone: false, selStep: '', logFilter: 'all', modal: null, menu: false, pop: null, logAdd: { from: 'memo', text: '' }, showClosed: false };
+var pendingRender = false, lastKey = 0, composing = false;
+(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; } })();
+function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel }); }
+function typing() {
+  var a = document.activeElement;
+  if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.type === 'checkbox') return false;
+  return composing || Date.now() - lastKey < 20000;
+}
+var CLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#56606E" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 4.5V8l2.25 1.5"></path></svg>';
+var FROM = { cu: ['고객 → 우리', 'cu'], us: ['우리 → 고객', 'us'], 'in': ['내부', 'in'], memo: ['메모', 'memo'], sys: ['완료 표시', 'line'] };
+function fromChip(f, short) { var x = FROM[f] || FROM.memo; return '<span class="chip ' + x[1] + '">' + (short && f === 'cu' ? '고객' : x[0]) + '</span>'; }
+function whoChip(w) { return w === 'cu' ? '<span class="chip cu">고객</span>' : w === 'in' ? '<span class="chip in">내부</span>' : ''; }
+function chipHtml(c) { return c ? '<span class="chip ' + c.cls + '">' + esc(c.label) + '</span>' : ''; }
+function ddText(c) {
+  if (!c.date) return c.kind === 'voy' ? '날짜 미정' : '';
+  var t = parseYmd(c.date); if (!t) return '';
+  var n = dayDiff(t, now());
+  return n > 0 ? 'D-' + n : n === 0 ? 'D-day' : '도착함';
+}
+
+/* ───────── 그리기 ───────── */
+function render() {
+  pendingRender = false;
+  var root = document.getElementById('app');
+  var a = document.activeElement, fk = a && a.getAttribute && a.getAttribute('data-fk'), val, s0, s1;
+  if (fk) { val = a.value; try { s0 = a.selectionStart; s1 = a.selectionEnd; } catch (e) {} }
+  var sc = {};
+  [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { sc[el.getAttribute('data-sc')] = el.scrollTop; });
+  if (ui.sel && !IX.cs[ui.sel]) ui.sel = '';
+  if (ui.openItem && !IX.item[ui.openItem]) ui.openItem = '';
+  root.innerHTML = !mode ? loginHtml() : headerHtml() + barsHtml() + (ui.tab === 'work' ? workHtml() : boardHtml()) + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : '');
+  [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { var k = el.getAttribute('data-sc'); if (sc[k]) el.scrollTop = sc[k]; });
+  var want = ui.focus || fk; ui.focus = '';
+  if (want) {
+    var el = root.querySelector('[data-fk="' + want + '"]');
+    if (el) {
+      if (want === fk && val != null && !el.hasAttribute('data-m') && el.type !== 'checkbox' && el.tagName !== 'SELECT') el.value = val;
+      el.focus();
+      try { if (want === fk && s0 != null) el.setSelectionRange(s0, s1); else if (el.value != null && el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+    }
+  }
+  var late = 0; Object.keys(IX.item).forEach(function (k) { if (isLate(IX.item[k]) && !IX.cs[IX.item[k].caseId].closed) late++; });
+  document.title = (late ? '(' + late + ') ' : '') + '항차 상황판';
+}
+function later() { if (typing()) pendingRender = true; else render(); }
+
+/* ───────── 머리줄 ───────── */
+function syncHtml() {
+  if (mode === 'local') return '<button class="sync off" data-a="menu" title="로그인하면 구글 드라이브에도 저장돼"><i></i>이 PC에만 저장</button>';
+  var st = SY.state, cls = st === 'ok' ? '' : st === 'err' || st === 'auth' || st === 'noapi' ? 'err' : 'wait';
+  var tx = st === 'ok' ? '저장됨 ' + fmtHM(SY.at) : st === 'busy' ? '저장 중' : st === 'auth' ? '구글 연결 끊김' : st === 'noapi' ? '드라이브 저장 꺼짐' : st === 'err' ? '저장 문제' : (syncInfo.dirty ? '저장 대기' : '확인 중');
+  return '<button class="sync ' + cls + '" data-a="menu" title="' + esc(SY.msg || auth.email || '') + '"><i></i>' + tx + '</button>';
+}
+function paintSync() { var el = document.getElementById('sync'); if (el) el.innerHTML = syncHtml(); }
+function headerHtml() {
+  var n = new Date(now()), ex = meta().lastExport;
+  return '<header class="hd"><h1>항차 상황판</h1>' +
+    '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
+    '<span class="mut nw">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
+    '<div class="row sp" style="gap:10px"><span id="sync">' + syncHtml() + '</span>' +
+    '<span class="mut s14 nw">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
+    '<button class="btn" data-a="export">내보내기</button>' +
+    '<button class="btn" data-a="tplEdit">단계 고치기</button>' +
+    '<button class="btn" data-a="caseNew">건 추가</button>' +
+    '<button class="btn pri" data-a="mailOpen">메일 붙이기</button>' +
+    '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
+}
+function barsHtml() {
+  var h = '';
+  if (saveFail) h += '<div class="bar red"><strong>이 PC에 저장을 못 했어.</strong><span>브라우저 저장 공간이 꽉 찼거나 막혀 있어. 지금 바로 내보내기로 파일을 받아 둬.</span><button class="btn sp" data-a="export">내보내기</button></div>';
+  if (mode === 'google' && SY.state === 'auth') h += '<div class="bar"><strong>구글 연결이 끊겼어.</strong><span>' + (auth.fail === 'scope' ? '드라이브 저장 권한이 빠져 있어. 다시 로그인할 때 체크해 줘.' : '쓰던 내용은 이 PC에 그대로 있어. 다시 로그인하면 드라이브에도 저장돼.') + '</span><button class="btn sp" data-a="relogin">다시 로그인</button></div>';
+  if (mode === 'google' && SY.state === 'noapi') h += '<div class="bar"><strong>구글 드라이브 저장이 아직 꺼져 있어.</strong><span>구글 설정에서 Google Drive API를 켜야 해. 그때까지는 이 PC에만 저장돼.</span><button class="btn sp" data-a="syncRetry">다시 해보기</button></div>';
+  if (mode === 'google' && SY.state === 'err') h += '<div class="bar red"><strong>' + esc(SY.msg) + '</strong><span>쓰던 내용은 이 PC에 그대로 있어.</span><button class="btn sp" data-a="syncRetry">다시 해보기</button></div>';
+  return h;
+}
+function menuHtml() {
+  return '<div class="menu" data-stop="1">' +
+    (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
+    (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
+    '<button data-a="companies">업체 관리</button>' +
+    '<button data-a="import">파일에서 가져오기</button>' +
+    '<button data-a="export">파일로 내보내기</button>' +
+    '<button data-a="settings">우리 회사 메일 주소 설정</button>' +
+    (mode === 'google' ? '<button data-a="syncRetry">지금 드라이브와 맞추기</button><button data-a="logout">로그아웃</button>' : '') +
+    '<div class="mi"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · 문의 ' + esc(CFG.contact || '') + '<br>버전 ' + esc(CFG.build) + '</div></div>';
+}
+function loginHtml() {
+  var err = ui.loginErr ? '<div class="chip red" style="height:auto;padding:8px 12px;white-space:normal;border-radius:8px">' + esc(ui.loginErr) + '</div>' : '';
+  return '<div class="login"><div class="bx"><h1>항차 상황판</h1>' +
+    '<p class="mut">업체별 건마다 내 차례와 답 기다림을 한 화면에서 챙기는 판이야.</p>' + err +
+    '<button class="btn pri" data-a="login">구글로 로그인</button>' +
+    '<p class="tip">자료는 네 구글 드라이브의 숨은 앱 폴더와 이 브라우저에만 저장돼. 다른 서버로는 안 보내.</p>' +
+    '<p class="tip">처음 로그인할 때 \'확인되지 않은 앱\' 화면이 나오면 고급 → 이동을 누르면 돼. 구글 심사를 안 받은 개인 앱이라 나오는 화면이야.</p>' +
+    '<button class="btn" data-a="localMode">로그인 없이 이 PC에만 저장</button>' +
+    '<p class="tip"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · 문의 ' + esc(CFG.contact || '') + '</p></div></div>';
+}
+
+/* ───────── 알림 띠 ───────── */
+var toastTimer = 0;
+function toast(msg, canUndo) {
+  var el = document.getElementById('toast');
+  el.innerHTML = '<div class="toast" role="status"><span>' + esc(msg) + '</span>' + (canUndo ? '<button data-a="undo">되돌리기</button>' : '') + '</div>';
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.innerHTML = ''; }, canUndo ? 7000 : 3500);
+}
+
+/* ───────── 누름·입력 처리 ───────── */
+var ACT = {}, CHG = {}, ENT = {};
+function closeFloat() { var had = ui.menu || ui.pop; ui.menu = false; ui.pop = null; return had; }
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"]')) { closeFloat(); render(); return; } }
+  var el = t.closest('[data-a]');
+  if (!el) return;
+  var fn = ACT[el.getAttribute('data-a')];
+  if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
+});
+document.addEventListener('change', function (e) {
+  var el = e.target.closest('[data-c]'); if (!el) return;
+  var fn = CHG[el.getAttribute('data-c')]; if (fn) fn(el, e);
+});
+function setPath(path, v) { var p = path.split('.'), o = ui; for (var i = 0; i < p.length - 1; i++) { o = o[p[i]]; if (o == null) return; } o[p[p.length - 1]] = v; }
+document.addEventListener('input', function (e) {
+  lastKey = Date.now();
+  var el = e.target, m = el.getAttribute && el.getAttribute('data-m');
+  if (m) setPath(m, el.type === 'checkbox' ? el.checked : el.value);
+  var oi = el.getAttribute && el.getAttribute('data-i'); if (oi && ACT[oi]) ACT[oi](el, e);
+});
+document.addEventListener('compositionstart', function () { composing = true; });
+document.addEventListener('compositionend', function () { composing = false; });
+document.addEventListener('keydown', function (e) {
+  lastKey = Date.now();
+  var el = e.target;
+  if (e.key === 'Escape') {
+    if (closeFloat()) { render(); return; }
+    if (ui.modal) { if (ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } return; }
+    if (ui.add) { ui.add = null; render(); return; }
+    if (el && el.blur) el.blur();
+    return;
+  }
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && el.getAttribute) {
+    var en = el.getAttribute('data-e');
+    if (en && ENT[en]) { e.preventDefault(); ENT[en](el, e); }
+  }
+});
+document.addEventListener('focusout', function () { if (pendingRender) setTimeout(function () { if (pendingRender && !typing()) render(); }, 50); });
+/* 고르는 단추를 눌러도 쓰던 칸의 커서가 안 빠지게 */
+document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('[data-keep]')) e.preventDefault(); });
+
+ACT.tab = function (el) { ui.tab = el.getAttribute('data-v'); ui.add = null; closeFloat(); saveUi(); render(); };
+ACT.menu = function () { ui.pop = null; ui.menu = !ui.menu; render(); };
+ACT.undo = function () { undo(); document.getElementById('toast').innerHTML = ''; render(); };
+ACT.export = function () { closeFloat(); exportFile(); };
+ACT.login = function () { if (!CFG.clientId) { ui.loginErr = '로그인 설정이 아직 없어.'; render(); return; } login(); };
+ACT.relogin = function () { relogin(); };
+ACT.localMode = function () { mode = 'local'; lsSet('hc_mode', mode); loadLocal(); render(); };
+ACT.logout = function () { closeFloat(); ui.modal = { type: 'confirm', title: '로그아웃할까?', body: syncInfo.dirty ? '아직 드라이브에 못 올린 내용이 있어서 이 PC의 사본은 남겨 둘게. 다시 로그인하면 이어서 올라가.' : '이 PC에 있던 사본은 지워. 자료는 구글 드라이브에 그대로 있어서 다시 로그인하면 나와.', ok: '로그아웃', act: 'doLogout' }; render(); };
+ACT.doLogout = function () { ui.modal = null; logout(); };
+ACT.syncRetry = function () { closeFloat(); backoff = 0; auth.fail = auth.fail === 'scope' ? auth.fail : ''; if (SY.state === 'noapi' || SY.state === 'err') SY.state = 'wait'; lsSet('hc_silent_at', 0); syncNow(); render(); };
+ACT.closeModal = function () { ui.modal = null; render(); };
+ACT.ovClick = function (el, e) { if (e.target === el && ui.modal && ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } };
+ACT.select = function (el) { selectCase(el.getAttribute('data-id')); };
+function selectCase(id, keepItem) {
+  if (ui.sel !== id) { ui.showDone = false; ui.selStep = ''; ui.logAdd.text = ''; if (!keepItem) ui.openItem = ''; }
+  ui.sel = id; saveUi(); render();
+}
