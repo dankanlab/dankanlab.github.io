@@ -106,12 +106,12 @@ function boardHtml() {
   var more = dues.length > 6 ? ' · 그 밖에 ' + (dues.length - 6) + '개' : '';
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
   var banner = LF ? '<div class="linkbar"><span class="cdot on"></span><span class="tx"><b>' + esc(itemText(LF)) + '</b>에 이을 ' + (showSide(LF) === 'wait' ? '내 차례' : '답 기다림') + ' 줄의 점을 눌러. 같은 쪽끼리는 작은 점. 다시 누르면 끊겨.</span><button class="btn md pri" data-a="linkEnd">완료</button></div>' : '';
-  return '<main class="main board' + (LF ? ' linking' : '') + '"><section class="panel" style="flex:1">' + banner +
+  return '<main class="main board' + (LF ? ' linking' : '') + (ui.drawer ? ' drawer' : '') + '"><section class="panel" style="flex:1">' + banner +
     '<div class="row" style="gap:10px;padding:14px 20px 10px"><h2 style="font-size:18px;font-weight:700">전체 판</h2><span class="mut s14">칸을 누르고 쓰고 Enter. 체크하면 끝. 줄을 옆 칸으로 끌면 공이 넘어가.</span></div>' +
     '<div class="scroll" data-sc="board" style="flex:1;padding:0 8px">' + body + '</div>' +
     '<div class="strip"><div class="row" style="align-items:baseline;gap:10px"><strong style="font-size:16px;font-weight:700">시간순으로</strong><span class="mut s14">지난 것 먼저, 그다음 가까운 순. 기다리던 답이 시간 안에 안 오면 빨갛게 바뀌고 내 차례로 넘어와.' + more + '</span></div>' +
     (strip ? '<div class="grid3">' + strip + '</div>' : '<span class="none" style="padding:0">기한을 붙인 안건이 아직 없어.</span>') + '</div></section>' +
-    (ui.sel && IX.cs[ui.sel] ? '<div class="sback" data-a="sideClose" aria-hidden="true"></div>' : '') + sideHtml() + railHtml() + '</main>';
+    (ui.drawer && ui.sel && IX.cs[ui.sel] ? '<div class="sback" data-a="sideClose" aria-hidden="true"></div>' : '') + sideHtml() + railHtml() + '</main>';
 }
 
 /* ───────── 오른쪽: 고른 건 ───────── */
@@ -209,8 +209,8 @@ function railHtml() {
 /* 오른쪽 위 큰 탭: 안건 | 노트. 노트가 있으면 점 */
 function sideTabsHtml(c) {
   var t = ui.sideTab || 'items', any = hasNote(c, '') || (c.steps || []).some(function (s) { return hasNote(c, s.id); });
-  return '<div class="row stop"><button class="sclose" data-a="sideClose" aria-label="닫기">✕ 닫기</button></div><div class="stabs" role="tablist"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
-    '<button role="tab" class="' + (t === 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="notes">✎ 노트' + (any ? '<i class="nd" title="노트 있음"></i>' : '') + '</button></div>';
+  return '<div class="row stabrow"><div class="stabs" role="tablist" style="flex:1"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
+    '<button role="tab" class="' + (t === 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="notes">✎ 노트' + (any ? '<i class="nd" title="노트 있음"></i>' : '') + '</button></div><button class="sclose" data-a="sideClose" aria-label="닫기">✕</button></div>';
 }
 /* 안건 탭에서도 지금 단계 노트 첫 줄을 보여주고, 누르면 바로 노트 쓰기 */
 function notePeekHtml(c) {
@@ -231,7 +231,7 @@ function notesSideHtml(c) {
   if ((c.steps || []).length) h += '<div class="dots">' + c.steps.map(function (s) {
     return '<button class="d ' + (s.st === 'done' ? 'done' : s.st === 'doing' ? 'now' : s.st === 'skip' ? 'skip' : '') + (s.id === sid ? ' pick' : '') + (hasNote(c, s.id) ? ' hasnote' : '') + '" data-a="noteStep" data-id="' + s.id + '" title="' + esc(s.no + ' ' + s.name) + '">' + esc(s.no) + '</button>';
   }).join('') + '</div>';
-  h += '<div class="row"><button class="flt' + (sid === '' ? ' on' : '') + '" data-a="noteStep" data-id="">건 전체</button><span class="mut s14">숫자를 누르면 그 단계 노트로 바뀌어. 점이 찍힌 단계는 노트가 있어.</span></div>';
+  h += '<div class="row"><button class="flt' + (sid === '' ? ' on' : '') + '" data-a="noteStep" data-id="">건 전체</button><span class="mut s14 nhelp">숫자를 누르면 그 단계 노트로 바뀌어. 점이 찍힌 단계는 노트가 있어.</span></div>';
   h += '<div class="sec"><div class="row">' + (st ? '<span class="pn' + (st.st === 'doing' ? '' : ' unk') + '">' + esc(st.no) + '</span><strong style="font-size:17px;font-weight:700">' + esc(st.name) + ' 노트</strong>' : '<strong style="font-size:17px;font-weight:700">건 전체 노트</strong>') + '<span class="mut s14 sp">쓰면 바로 저장돼</span></div>' +
     '<div class="notes"><div class="col" style="gap:6px"><span class="chip us" style="align-self:flex-start">우리</span><textarea class="inp note" data-fk="note-us" data-i="noteInput" data-k="us" aria-label="우리 쪽 노트" placeholder="우리가 할 일 · 준비 · 규칙">' + esc(n.us || '') + '</textarea></div>' +
     '<div class="col" style="gap:6px"><span class="chip cu" style="align-self:flex-start">고객</span><textarea class="inp note" data-fk="note-cu" data-i="noteInput" data-k="cu" aria-label="고객 쪽 노트" placeholder="고객이 할 일 · 고객 반응">' + esc(n.cu || '') + '</textarea></div></div></div>';
@@ -273,7 +273,7 @@ ACT.addOpen = function (el, e) {
   if (ui.add && ui.add.caseId === id && ui.add.side === side) return;
   ui.add = { caseId: id, side: side, text: '', who: '', until: '', after: '', afterText: '', noParse: false };
   ui.focus = 'add';
-  selectCase(id, true);
+  selectCase(id, true, true);
 };
 ACT.addPick = function (el) {
   var k = el.getAttribute('data-k'), v = el.getAttribute('data-v'), a = ui.add; if (!a) return;
@@ -317,7 +317,7 @@ ACT.itemOpen = function (el, e) {
   ui.itLog.text = '';
   if (it.side === 'done') ui.showDone = true;
   var same = ui.sel === it.caseId;
-  ui.sel = it.caseId; if (!same) { ui.selStep = ''; ui.showDone = it.side === 'done'; }
+  ui.sel = it.caseId; ui.drawer = true; if (!same) { ui.selStep = ''; ui.showDone = it.side === 'done'; }
   saveUi(); render();
   var card = document.querySelector('[data-card="' + it.id + '"]'); if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
 };
@@ -588,7 +588,7 @@ ACT.addReply = function (el, e) {
   var it = IX.item[el.getAttribute('data-id')]; if (!it) return;
   ui.add = { caseId: it.caseId, side: 'wait', ref: it.id, text: '', who: '', until: '', after: '', afterText: '', noParse: false };
   ui.focus = 'add';
-  selectCase(it.caseId, true);
+  selectCase(it.caseId, true, true);
 };
 ACT.addNoRef = function () { if (ui.add) { ui.add.ref = ''; ui.focus = 'add'; render(); } };
 CHG.itemRef = function (el) {
@@ -596,7 +596,7 @@ CHG.itemRef = function (el) {
   change(function () { it.ref = p ? (linkRoot(p) || p).id : ''; touch('items', it); }, p ? '이었어' : '이음을 풀었어');
 };
 
-ACT.sideClose = function () { ui.sel = ''; ui.openItem = ''; ui.add = null; render(); };
+ACT.sideClose = function () { ui.drawer = false; ui.sel = ''; ui.openItem = ''; ui.add = null; render(); };
 
 /* 폰·폴드: 길게 누르면 연결하기 메뉴 (끌기와 겹치지 않게 터치에선 끌기를 끔) */
 var lpT = 0, lpX = 0, lpY = 0;

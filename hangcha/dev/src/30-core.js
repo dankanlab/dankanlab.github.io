@@ -170,7 +170,8 @@ ACT.syncRetry = function () { closeFloat(); backoff = 0; auth.fail = auth.fail =
 ACT.closeModal = function () { ui.modal = null; render(); };
 ACT.ovClick = function (el, e) { if (e.target === el && ui.modal && ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } };
 ACT.select = function (el) { selectCase(el.getAttribute('data-id')); };
-function selectCase(id, keepItem) {
+function selectCase(id, keepItem, noDrawer) {
+  ui.drawer = !noDrawer;
   if (ui.sel !== id) { ui.showDone = false; ui.selStep = ''; ui.logAdd.text = ''; if (!keepItem) ui.openItem = ''; }
   ui.sel = id; saveUi(); render();
 }
