@@ -24,10 +24,17 @@ function persist() {
 }
 
 /* ───────── 되돌리기 ───────── */
-var undoStack = [];
-function snapshot() { undoStack.push(JSON.stringify(doc)); if (undoStack.length > 30) undoStack.shift(); }
+var undoStack = [], redoStack = [];
+function snapshot() { undoStack.push(JSON.stringify(doc)); if (undoStack.length > 30) undoStack.shift(); redoStack = []; }
 function undo() {
-  var s = undoStack.pop(); if (!s) return;
+  var s = undoStack.pop(); if (!s) return false;
+  redoStack.push(JSON.stringify(doc)); restoreDoc(s); return true;
+}
+function redo() {
+  var s = redoStack.pop(); if (!s) return false;
+  undoStack.push(JSON.stringify(doc)); restoreDoc(s); return true;
+}
+function restoreDoc(s) {
   var prev = JSON.parse(s), t = now();
   COLLS.forEach(function (c) {
     var pm = {}; prev[c].forEach(function (r) { pm[r.id] = r; });
@@ -78,7 +85,7 @@ function logout() {
   if (auth.sub && !syncInfo.dirty) { lsDel('hc_doc:' + auth.sub); lsDel('hc_sync:' + auth.sub); }
   auth = {}; saveAuth(); mode = ''; lsSet('hc_mode', '');
   if (t) { try { fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(function () {}); } catch (e) {} }
-  undoStack = []; loadLocal(); ui.sel = ''; SY.state = 'off'; render();
+  undoStack = []; redoStack = []; loadLocal(); ui.sel = ''; SY.state = 'off'; render();
 }
 /* 구글에서 돌아왔을 때 (#access_token=… 또는 #error=…) */
 function authReturn() {
@@ -147,7 +154,7 @@ function setSY(state, msg) { SY.state = state; SY.msg = msg || ''; if (state ===
 function absorb(remote) {
   var merged = mergeDocs(doc, normDoc(remote));
   var changed = !sameDoc(merged, doc);
-  if (changed) { doc = merged; reindex(); lsSet(docKey(), doc); undoStack = []; }
+  if (changed) { doc = merged; reindex(); lsSet(docKey(), doc); undoStack = []; redoStack = []; }
   return changed;
 }
 function syncNow() {

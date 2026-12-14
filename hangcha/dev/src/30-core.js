@@ -148,6 +148,17 @@ document.addEventListener('keydown', function (e) {
     if (el && el.blur) el.blur();
     return;
   }
+  // Ctrl+Z 되돌리기 · Ctrl+Y(또는 Ctrl+Shift+Z) 다시 하기. 글 쓰는 칸 안에서는 브라우저 기본(글자 되돌리기)
+  var k = (e.key || '').toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y') && mode && !ui.modal) {
+    var tg = el && el.tagName;
+    if (tg === 'INPUT' && el.type !== 'checkbox' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    e.preventDefault();
+    var isRedo = k === 'y' || e.shiftKey;
+    if (isRedo ? redo() : undo()) { render(); toast(isRedo ? '다시 했어 (Ctrl+Y)' : '되돌렸어 (Ctrl+Z)'); }
+    else toast(isRedo ? '다시 할 게 없어' : '되돌릴 게 없어');
+    return;
+  }
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && el.getAttribute) {
     var en = el.getAttribute('data-e');
     if (en && ENT[en]) { e.preventDefault(); ENT[en](el, e); }

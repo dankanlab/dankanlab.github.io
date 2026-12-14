@@ -6,7 +6,7 @@ function finishLogin(interactive) {
     var from = lsGet('hc_mode_from', ''); lsDel('hc_mode_from');
     if (interactive && from === 'local') lsSet('hc_adopt', 1);
     mode = 'google'; lsSet('hc_mode', mode);
-    if (changed) { undoStack = []; ui.sel = ''; ui.openItem = ''; }
+    if (changed) { undoStack = []; redoStack = []; ui.sel = ''; ui.openItem = ''; }
     loadLocal(); ui.busy = ''; render(); syncNow();
   });
 }
@@ -41,7 +41,7 @@ function init() {
   window.addEventListener('online', function () { if (mode === 'google') { backoff = 0; syncNow(); } });
   window.addEventListener('storage', function (e) {
     if (e.key === 'hc_auth' || e.key === 'hc_mode') { location.reload(); return; }
-    if (e.key === docKey() && e.newValue) { try { doc = normDoc(JSON.parse(e.newValue)); reindex(); undoStack = []; later(); } catch (x) {} }
+    if (e.key === docKey() && e.newValue) { try { doc = normDoc(JSON.parse(e.newValue)); reindex(); undoStack = []; redoStack = []; later(); } catch (x) {} }
   });
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
   // 새 빌드 확인: 깃허브가 옛 index.html 을 몇 분 붙잡아 두므로, 주소 뒤에 ?v=빌드 를 붙여 새 파일로 다시 엶

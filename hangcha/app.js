@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":13};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":14};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -297,10 +297,17 @@ function persist() {
 }
 
 /* ───────── 되돌리기 ───────── */
-var undoStack = [];
-function snapshot() { undoStack.push(JSON.stringify(doc)); if (undoStack.length > 30) undoStack.shift(); }
+var undoStack = [], redoStack = [];
+function snapshot() { undoStack.push(JSON.stringify(doc)); if (undoStack.length > 30) undoStack.shift(); redoStack = []; }
 function undo() {
-  var s = undoStack.pop(); if (!s) return;
+  var s = undoStack.pop(); if (!s) return false;
+  redoStack.push(JSON.stringify(doc)); restoreDoc(s); return true;
+}
+function redo() {
+  var s = redoStack.pop(); if (!s) return false;
+  undoStack.push(JSON.stringify(doc)); restoreDoc(s); return true;
+}
+function restoreDoc(s) {
   var prev = JSON.parse(s), t = now();
   COLLS.forEach(function (c) {
     var pm = {}; prev[c].forEach(function (r) { pm[r.id] = r; });
@@ -351,7 +358,7 @@ function logout() {
   if (auth.sub && !syncInfo.dirty) { lsDel('hc_doc:' + auth.sub); lsDel('hc_sync:' + auth.sub); }
   auth = {}; saveAuth(); mode = ''; lsSet('hc_mode', '');
   if (t) { try { fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(function () {}); } catch (e) {} }
-  undoStack = []; loadLocal(); ui.sel = ''; SY.state = 'off'; render();
+  undoStack = []; redoStack = []; loadLocal(); ui.sel = ''; SY.state = 'off'; render();
 }
 /* 구글에서 돌아왔을 때 (#access_token=… 또는 #error=…) */
 function authReturn() {
@@ -420,7 +427,7 @@ function setSY(state, msg) { SY.state = state; SY.msg = msg || ''; if (state ===
 function absorb(remote) {
   var merged = mergeDocs(doc, normDoc(remote));
   var changed = !sameDoc(merged, doc);
-  if (changed) { doc = merged; reindex(); lsSet(docKey(), doc); undoStack = []; }
+  if (changed) { doc = merged; reindex(); lsSet(docKey(), doc); undoStack = []; redoStack = []; }
   return changed;
 }
 function syncNow() {
@@ -684,6 +691,17 @@ document.addEventListener('keydown', function (e) {
     if (ui.modal) { if (ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } return; }
     if (ui.add) { ui.add = null; render(); return; }
     if (el && el.blur) el.blur();
+    return;
+  }
+  // Ctrl+Z 되돌리기 · Ctrl+Y(또는 Ctrl+Shift+Z) 다시 하기. 글 쓰는 칸 안에서는 브라우저 기본(글자 되돌리기)
+  var k = (e.key || '').toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y') && mode && !ui.modal) {
+    var tg = el && el.tagName;
+    if (tg === 'INPUT' && el.type !== 'checkbox' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    e.preventDefault();
+    var isRedo = k === 'y' || e.shiftKey;
+    if (isRedo ? redo() : undo()) { render(); toast(isRedo ? '다시 했어 (Ctrl+Y)' : '되돌렸어 (Ctrl+Z)'); }
+    else toast(isRedo ? '다시 할 게 없어' : '되돌릴 게 없어');
     return;
   }
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && el.getAttribute) {
@@ -1842,7 +1860,7 @@ function finishLogin(interactive) {
     var from = lsGet('hc_mode_from', ''); lsDel('hc_mode_from');
     if (interactive && from === 'local') lsSet('hc_adopt', 1);
     mode = 'google'; lsSet('hc_mode', mode);
-    if (changed) { undoStack = []; ui.sel = ''; ui.openItem = ''; }
+    if (changed) { undoStack = []; redoStack = []; ui.sel = ''; ui.openItem = ''; }
     loadLocal(); ui.busy = ''; render(); syncNow();
   });
 }
@@ -1877,7 +1895,7 @@ function init() {
   window.addEventListener('online', function () { if (mode === 'google') { backoff = 0; syncNow(); } });
   window.addEventListener('storage', function (e) {
     if (e.key === 'hc_auth' || e.key === 'hc_mode') { location.reload(); return; }
-    if (e.key === docKey() && e.newValue) { try { doc = normDoc(JSON.parse(e.newValue)); reindex(); undoStack = []; later(); } catch (x) {} }
+    if (e.key === docKey() && e.newValue) { try { doc = normDoc(JSON.parse(e.newValue)); reindex(); undoStack = []; redoStack = []; later(); } catch (x) {} }
   });
   if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
   // 새 빌드 확인: 깃허브가 옛 index.html 을 몇 분 붙잡아 두므로, 주소 뒤에 ?v=빌드 를 붙여 새 파일로 다시 엶
