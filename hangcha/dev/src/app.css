@@ -265,3 +265,6 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 
 .coadd{display:inline-flex;align-items:center;margin-top:6px;height:26px;padding:0 10px;border-radius:13px;border:1px dashed #9DB6EE;background:#fff;color:#1C46AE;font-size:13px;font-weight:600;white-space:nowrap}
 .coadd:hover{border-style:solid;border-color:#2459D9;background:#E8EFFD}
+.pn.none,.bd tbody tr.dim .pn.none,.it.dim .pn.none{background:transparent}
+.add .addref{gap:6px;font-size:14px;color:#2459D9;font-weight:600;min-height:22px}
+.add .addref .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
