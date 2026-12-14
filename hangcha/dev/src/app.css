@@ -75,6 +75,8 @@ button.chip{cursor:pointer}
 .btn.sm{height:32px;padding:0 12px;border-radius:6px}
 .btn.md{height:36px;padding:0 14px}
 .btn.danger{color:#A31D15}
+.btn.edit{border-color:#2459D9;background:#E8EFFD;color:#1C46AE;font-weight:600}
+.btn.edit:hover{background:#D6E3FC}
 .btn.txt{border:0;background:transparent;color:#56606E;padding:0 8px}
 .btn.txt:hover{background:#F0F2F5}
 .main{flex:1;min-height:0;display:flex;gap:20px;padding:16px 28px 20px}
@@ -93,6 +95,9 @@ button.chip{cursor:pointer}
 .pn.flat{background:#E6EAEF;color:#56606E;font-weight:600}
 .bd td.cell{cursor:text}
 .bd td.cell.drop{background:#E8EFFD !important}
+.cs .nm,.cs .sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all;overflow-wrap:anywhere}
+.coname{display:block;font-size:16px;font-weight:700;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}
+.bd tbody th{overflow:hidden}
 .cs{display:flex;align-items:center;gap:8px}
 .cs .nm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs .sub{display:block;color:#56606E;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -120,6 +125,7 @@ button.chip{cursor:pointer}
 select.inp{padding:0 6px}
 .sec{border-top:1px solid #E2E6EB;padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .dots{display:flex;justify-content:space-between;gap:2px}
+.dots .d{flex:0 1 26px;min-width:20px;width:auto}
 .row{display:flex;align-items:center;gap:8px}
 .wrap{flex-wrap:wrap}
 .tm{width:104px;flex:none;color:#56606E;font-size:14px;white-space:nowrap}
@@ -225,3 +231,33 @@ a{color:#1C46AE}
   .panel{overflow:auto}
   .grid3{grid-template-columns:1fr}
 }
+
+/* 끝낸 안건: 그 자리에 줄 긋고 남김 */
+.ln.done .tx{text-decoration:line-through;text-decoration-color:#8A93A0;color:#8A93A0;font-weight:400}
+.ln.done input[type=checkbox]{opacity:.7}
+/* 오른쪽 바깥 탭 ①안건 ②노트 */
+.main.board{padding-right:10px;gap:10px}
+.main.board>.panel:first-child{margin-right:10px}
+.rail{width:44px;flex:none;display:flex;flex-direction:column;gap:12px;padding-top:8px}
+.rail button{width:44px;height:56px;border-radius:22px;border:1px solid #CDD3DB;background:#fff;color:#3F4753;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+.rail button b{font-size:16px;line-height:1}
+.rail button span{font-size:12px}
+.rail button.on{background:#2459D9;border-color:#2459D9;color:#fff}
+.rail button:not(.on):not(:disabled):hover{border-color:#2459D9;color:#1C46AE}
+/* 노트 */
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:15px;line-height:1.5;padding:10px}
+.d.pick{box-shadow:0 0 0 2px #fff,0 0 0 4px #2459D9}
+.d.hasnote{position:relative}
+.d.hasnote::after{content:'';position:absolute;bottom:-6px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:3px;background:#2459D9}
+
+/* 잇기 */
+[data-sc="board"]{position:relative}
+svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
+.lk{width:8px;height:8px;border-radius:4px;flex:none;display:inline-block}
+.ln.hl{background:#F3F6FD}
+.ln.late.hl{background:#FBE3E0}
+.ln.lsrc{box-shadow:inset 0 0 0 2px #2459D9;background:#E8EFFD}
+.ln.ltgt{cursor:pointer;box-shadow:inset 0 0 0 1px #9DB6EE}
+.ln.ltgt:hover{box-shadow:inset 0 0 0 2px #2459D9}
+.ln.lon{background:#E8EFFD}

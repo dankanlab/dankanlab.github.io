@@ -28,7 +28,7 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 /* ───────── 자료 구조 ─────────
  * doc = { v, companies[], templates[], cases[], items[], logs[], meta[] }
  * 모든 줄(record)은 id, u(고친 시각), del(지움 표시)을 가져. 기기끼리 합칠 때 줄마다 u가 큰 쪽이 이겨. */
-var COLLS = ['companies', 'templates', 'cases', 'items', 'logs', 'meta'];
+var COLLS = ['companies', 'templates', 'cases', 'items', 'logs', 'notes', 'meta'];
 var KINDS = [
   { k: 'voy', name: '항차', hint: '장비 납품', tpl: 'tpl-voyage' },
   { k: 'past', name: '지난 항차 건', hint: '이미 납품한 것의 수리 · 부품 · 보증', tpl: '' },
@@ -56,7 +56,7 @@ function defaultTemplates() {
   ];
 }
 function emptyDoc() {
-  return { v: 1, companies: [], templates: defaultTemplates(), cases: [], items: [], logs: [], meta: [{ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }] };
+  return { v: 1, companies: [], templates: defaultTemplates(), cases: [], items: [], logs: [], notes: [], meta: [{ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }] };
 }
 function normDoc(d) {
   var o = { v: 1 };
@@ -94,12 +94,15 @@ function purge(d) {
 var doc = emptyDoc();
 var IX = {};
 function reindex() {
-  IX = { company: {}, tpl: {}, cs: {}, item: {}, itemsBy: {}, logsBy: {} };
+  IX = { company: {}, tpl: {}, cs: {}, item: {}, itemsBy: {}, logsBy: {}, note: {} };
   doc.companies.forEach(function (r) { if (!r.del) IX.company[r.id] = r; });
   doc.templates.forEach(function (r) { if (!r.del) IX.tpl[r.id] = r; });
   doc.cases.forEach(function (r) { if (!r.del && IX.company[r.companyId]) IX.cs[r.id] = r; });
   doc.items.forEach(function (r) { if (!r.del && IX.cs[r.caseId]) { IX.item[r.id] = r; (IX.itemsBy[r.caseId] = IX.itemsBy[r.caseId] || []).push(r); } });
   doc.logs.forEach(function (r) { if (!r.del && IX.cs[r.caseId]) (IX.logsBy[r.caseId] = IX.logsBy[r.caseId] || []).push(r); });
+  IX.kids = {};
+  doc.items.forEach(function (r) { if (IX.item[r.id] && r.ref && IX.item[r.ref] && IX.item[r.ref].caseId === r.caseId) (IX.kids[r.ref] = IX.kids[r.ref] || []).push(r.id); });
+  doc.notes.forEach(function (r) { if (!r.del && IX.cs[r.caseId]) IX.note[r.id] = r; });
 }
 function meta() { return doc.meta.filter(function (r) { return r.id === 'meta'; })[0] || (doc.meta.push({ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }), doc.meta[doc.meta.length - 1]); }
 function companies() { return Object.keys(IX.company).map(function (k) { return IX.company[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name); }); }
@@ -199,7 +202,7 @@ function caseItems(caseId) {
   var me = [], wait = [], done = [];
   itemsOf(caseId).forEach(function (it) { var s = showSide(it); (s === 'me' ? me : s === 'wait' ? wait : done).push(it); });
   done.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
-  return { me: sortItems(me), wait: sortItems(wait), done: done };
+  return { me: sortItems(me), wait: sortItems(wait), done: done, meDone: done.filter(function (i) { return i.prev !== 'wait'; }), waitDone: done.filter(function (i) { return i.prev === 'wait'; }) };
 }
 function isDim(c, ci) { return stageState(c) !== 'doing' && !ci.me.length && !ci.wait.length; }
 

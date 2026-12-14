@@ -88,11 +88,7 @@ function workCenterHtml() {
   h += '<div class="col" style="gap:8px">' + (sel ? '<div class="row"><span class="pn' + (sel.st === 'doing' ? '' : ' unk') + '">' + esc(sel.no) + '</span><strong style="font-size:17px;font-weight:700" class="tx" title="' + esc(sel.name) + '">' + esc(sel.name) + '</strong>' + stLabel + '<button class="btn sm" data-a="stepPop" data-case="' + c.id + '" data-id="' + sel.id + '">상태 바꾸기</button></div>' +
     (sel.note ? '<span class="mut s14">' + esc(sel.note) + '</span>' : '') +
     (sel.st === 'doing' && curStep(c) === sel ? '<div class="row"><button class="btn pri" style="flex:1" data-a="stepDone" data-id="' + c.id + '">' + (nextTodo(c, sel) ? '완료하고 ' + esc(nextTodo(c, sel).no) + '번으로' : '완료') + '</button><button class="btn" data-a="stepSkip" data-id="' + c.id + '">건너뜀</button></div>' : '') : '') +
-    '<div class="sh" style="margin-top:4px"><span>내 차례 ' + ci.me.length + '</span></div>' + sideListHtml(ci.me, c) +
-    '<input type="text" class="inp lg" data-fk="qa-me" data-m="qadd.me" data-e="quickAdd" data-side="me" value="' + esc(ui.qadd.me) + '" placeholder="+ 내 차례 쓰고 Enter" aria-label="내 차례 쓰기">' +
-    '<div class="sh" style="margin-top:4px"><span>답 기다림 ' + ci.wait.length + '</span></div>' + sideListHtml(ci.wait, c) +
-    '<input type="text" class="inp lg" data-fk="qa-wait" data-m="qadd.wait" data-e="quickAdd" data-side="wait" value="' + esc(ui.qadd.wait) + '" placeholder="+ 답 기다리는 것 쓰고 Enter" aria-label="답 기다리는 것 쓰기">' +
-    (ci.done.length ? '<button class="btn txt" style="height:32px;text-align:left" data-a="toggleDone">끝난 안건 ' + ci.done.length + ' · ' + (ui.showDone ? '접기' : '눌러서 펼치기') + '</button>' + (ui.showDone ? sideListHtml(ci.done, c) : '') : '') + '</div>';
+    '<div style="height:4px"></div>' + itemsSecHtml(c, ci, true) + '</div>';
   h += '<div class="col" style="gap:8px"><div class="row" style="min-height:26px"><strong style="font-size:17px;font-weight:700">' + (sel ? '이 단계 메일 · 메모' : '메일 · 메모') + '</strong><span class="sp" style="font-size:13px;font-weight:600;color:#56606E">' + stepLogs.length + '</span></div>' +
     stepLogs.slice(0, 30).map(function (l) {
       return '<div class="box" data-a="logEdit" data-id="' + l.id + '" style="cursor:pointer"><span style="flex:1;min-width:0"><span class="b1">' + esc(l.text) + '</span><span class="b2">' + esc(fmtMDW(l.t) + ' ' + fmtHM(l.t) + (l.sum ? ' · ' + l.sum : '')) + '</span></span>' + fromChip(l.from, true) + '</div>';
@@ -104,7 +100,7 @@ function workCenterHtml() {
   logs.forEach(function (l) { if (l.from === 'cu' || l.from === 'us' || l.from === 'in') cnt.mail++; if (l.from === 'memo') cnt.memo++; if (l.shared === 'n') cnt.unshared++; });
   var f = ui.logFilter, shown = logs.filter(function (l) { return f === 'mail' ? (l.from === 'cu' || l.from === 'us' || l.from === 'in') : f === 'memo' ? l.from === 'memo' : f === 'unshared' ? l.shared === 'n' : true; });
   var F = function (k, t) { return '<button class="flt' + (f === k ? ' on' : '') + '" data-a="logFilter" data-v="' + k + '">' + t + ' ' + cnt[k] + '</button>'; };
-  h += '<div class="col" style="padding:14px 20px 16px;border-top:1px solid #E2E6EB;gap:8px"><div class="row" style="gap:10px"><strong style="font-size:17px;font-weight:700">이 건 전체 기록</strong><span class="mut s14">모든 단계의 메일 · 메모 · 완료 표시가 최근 순으로 쌓여. 줄을 누르면 고칠 수 있어.</span></div>' +
+  h += '<div class="col" style="padding:14px 20px 16px;border-top:1px solid #E2E6EB;gap:8px"><div class="row" style="gap:10px"><strong style="font-size:17px;font-weight:700">이 건 전체 기록</strong><span class="mut s14">모든 단계의 메일 · 메모 · 완료 표시가 최근 순으로 쌓여. 줄을 누르면 수정할 수 있어.</span></div>' +
     '<div class="row" style="gap:6px">' + F('all', '전체') + F('mail', '메일') + F('memo', '메모') + F('unshared', '공유 안 한 것') + '</div>';
   if (shown.length) {
     h += '<table class="log"><thead><tr><th scope="col" style="width:15%">날짜</th><th scope="col" style="width:18%">단계</th><th scope="col" style="width:13%">보낸 쪽</th><th scope="col" style="width:38%">한 줄 요약</th><th scope="col" style="width:16%">공유</th></tr></thead><tbody>' +
