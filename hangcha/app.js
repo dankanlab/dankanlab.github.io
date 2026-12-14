@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":1};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":2};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var DAY = 86400000, HOUR = 3600000, MIN = 60000;
@@ -564,7 +564,7 @@ function render() {
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { sc[el.getAttribute('data-sc')] = el.scrollTop; });
   if (ui.sel && !IX.cs[ui.sel]) ui.sel = '';
   if (ui.openItem && !IX.item[ui.openItem]) ui.openItem = '';
-  root.innerHTML = !mode ? loginHtml() : headerHtml() + barsHtml() + (ui.tab === 'work' ? workHtml() : boardHtml()) + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : '');
+  root.innerHTML = lastHtml = appHtml();
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { var k = el.getAttribute('data-sc'); if (sc[k]) el.scrollTop = sc[k]; });
   var want = ui.focus || fk; ui.focus = '';
   if (want) {
@@ -578,7 +578,10 @@ function render() {
   var late = 0; Object.keys(IX.item).forEach(function (k) { if (isLate(IX.item[k]) && !IX.cs[IX.item[k].caseId].closed) late++; });
   document.title = (late ? '(' + late + ') ' : '') + '항차 상황판';
 }
-function later() { if (typing()) pendingRender = true; else render(); }
+function appHtml() { return !mode ? loginHtml() : headerHtml() + barsHtml() + (ui.tab === 'work' ? workHtml() : boardHtml()) + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : ''); }
+var lastHtml = '';
+/* 시간이 흘러서 다시 그릴 때: 쓰는 중이면 미루고, 바뀐 게 없으면 화면을 건드리지 않음 */
+function later() { if (typing()) pendingRender = true; else if (appHtml() !== lastHtml) render(); }
 
 /* ───────── 머리줄 ───────── */
 function syncHtml() {
