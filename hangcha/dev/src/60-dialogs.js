@@ -23,7 +23,8 @@ ACT.caseNew = function (el) {
   closeFloat();
   var cur = IX.cs[ui.sel], cos = companies();
   var co = (el && el.getAttribute('data-co')) || (cur && cur.companyId) || (cos[0] && cos[0].id) || '__new';
-  ui.modal = { type: 'case', id: '', companyId: co, newCo: '', kind: 'voy', tplId: 'tpl-voyage', name: '', date: '', desc: '', ref: '' };
+  var mx = 0; if (IX.company[co]) casesOf(co, false).concat(casesOf(co, true)).forEach(function (x) { var m = /^(\d+)\s*항차$/.exec(x.name); if (m && +m[1] > mx) mx = +m[1]; });
+  ui.modal = { type: 'case', id: '', companyId: co, newCo: '', kind: 'voy', tplId: 'tpl-voyage', name: mx ? (mx + 1) + '항차' : '', date: '', desc: '', ref: '' };
   ui.focus = co === '__new' ? 'newCo' : 'cname'; render();
 };
 ACT.caseEdit = function (el) {

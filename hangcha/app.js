@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":4};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":5};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var DAY = 86400000, HOUR = 3600000, MIN = 60000;
@@ -733,13 +733,14 @@ function lineHtml(it, where) {
   if (s === 'wait') h += CLOCK;
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
   var lc = linkColor(it);
+  if (s === 'me') { var wk = groupIds(it).filter(function (k) { return IX.item[k] && showSide(IX.item[k]) === 'wait'; }).length; if (wk) chips = '<span class="chip line">답 기다리는 중 ' + wk + '</span>' + chips; }
   if (lc) h += '<i class="lk" style="background:' + lc + '" title="이어진 안건이 있어"></i>';
   h += '<span class="tx" title="' + txt + '">' + txt + '</span>' + chips;
   if (s !== 'done') {
     h += '<span class="qa">';
-    if (isEsc(it)) h += '<button data-a="itAnswered" data-id="' + it.id + '">답 옴</button><button data-a="itRetry" data-id="' + it.id + '">다시 기다림</button>';
-    else if (s === 'wait') h += '<button data-a="itAnswered" data-id="' + it.id + '">답 옴</button><button data-a="itDone" data-id="' + it.id + '">끝</button>';
-    else h += '<button data-a="itToWait" data-id="' + it.id + '">기다림으로</button>';
+    if (isEsc(it)) h += '<button data-a="itReply" data-id="' + it.id + '">회신 필요</button><button data-a="itRetry" data-id="' + it.id + '">다시 기다림</button><button data-a="itDone" data-id="' + it.id + '">종료</button>';
+    else if (s === 'wait') h += '<button data-a="itReply" data-id="' + it.id + '">회신 필요</button><button data-a="itDone" data-id="' + it.id + '">종료</button>';
+    else h += '<button data-a="itAsk" data-id="' + it.id + '" title="이 일 때문에 내부나 다른 곳에 새로 묻기">물어보기</button>';
     h += '<button data-a="linkStart" data-id="' + it.id + '">잇기</button></span>';
   }
   return h + '</div>';
@@ -787,7 +788,7 @@ function boardHtml() {
       var ci = caseItems(c.id); meN += ci.me.length; waitN += ci.wait.length;
       ci.me.concat(ci.wait).forEach(function (it) { if (it.due) dues.push({ it: it, c: c, co: co }); });
       rows += '<tr class="' + (i === 0 ? 'first ' : '') + (ui.sel === c.id ? 'sel ' : '') + (isDim(c, ci) ? 'dim' : '') + '" data-a="select" data-id="' + c.id + '">' +
-        '<th scope="row" style="text-align:left">' + (i === 0 ? '<strong class="coname">' + esc(co.name) + '</strong>' : '') + '</th>' +
+        '<th scope="row" style="text-align:left">' + (i === 0 ? '<strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="' + esc(co.name) + '에 건 · 항차 추가">+ 건 추가</button>' : '') + '</th>' +
         '<td><span class="cs">' + caseBadge(c, ci) + '<span style="min-width:0"><strong class="nm" title="' + esc(c.name) + '">' + esc(c.name) + '</strong><span class="sub">' + esc(caseSub(c)) + '</span></span></span></td>' +
         cellHtml(c, 'me', ci.me, ci.meDone) + cellHtml(c, 'wait', ci.wait, ci.waitDone) +
         '<td class="cnt" style="text-align:right;color:#56606E" data-a="showDone" data-id="' + c.id + '" title="끝난 안건">' + ci.done.length + '</td></tr>';
@@ -853,9 +854,9 @@ function itemCardHtml(it, c) {
   }
   h += '<div class="row wrap">';
   var B = function (a, t, cls) { return '<button class="btn md ' + (cls || '') + '" data-a="' + a + '" data-id="' + it.id + '">' + t + '</button>'; };
-  if (esc_) h += B('itAnswered', '답 옴') + B('itRetry', retryWord(it)) + B('itDone', '끝');
-  else if (s === 'wait') h += B('itAnswered', '답 옴') + B('itDone', '끝') + B('itToMe', '내 차례로');
-  else if (s === 'me') h += B('itDone', '끝') + B('itToWait', '답 기다림으로');
+  if (esc_) h += B('itReply', '회신 필요') + B('itRetry', retryWord(it)) + B('itDone', '종료');
+  else if (s === 'wait') h += B('itReply', '회신 필요', 'edit') + B('itDone', '종료') + B('itToMe', '내 차례로');
+  else if (s === 'me') h += B('itDone', '끝') + B('itAsk', '물어보기', 'edit');
   else h += B('itReopen', '다시 열기');
   h += '<button class="btn md txt danger sp" data-a="itDelete" data-id="' + it.id + '">지우기</button></div>';
   if (s !== 'done') h += logAddHtml('itLog', '+ 이 안건에 메일 · 메모 한 줄');
@@ -1226,6 +1227,30 @@ document.addEventListener('focusout', function (e) {
   }
 });
 
+/* 답 기다림 → 회신 필요: 이 줄은 줄 긋고 끝, 내 차례 맨 아래에 "회신:" 안건을 새로 만들어 선으로 이음 */
+ACT.itReply = function (el) {
+  var it = IX.item[el.getAttribute('data-id')]; if (!it) return;
+  var root = linkRoot(it), nw;
+  change(function () {
+    setSide(it, 'done', '답 옴. 회신 필요');
+    nw = newItem(it.caseId, 'me', '회신: ' + it.text.replace(/^(회신|확인 요청): /, '').replace(/\s*(회신|답변|답)$/, ''), { stepId: it.stepId, noParse: true });
+    nw.ref = root ? root.id : it.id; nw.c = now() + 1; touch('items', nw);
+    if (ui.openItem === it.id) ui.openItem = '';
+  }, '내 차례에 회신 안건을 넣었어');
+};
+ACT.itAnswered = ACT.itReply;
+/* 내 차례 → 물어보기: 내부(또는 다른 곳)에 새로 묻는 답 기다림을 만들어 선으로 이음. 이름은 바로 고칠 수 있게 펼침 */
+ACT.itAsk = function (el, e) {
+  if (e) e.stopPropagation();
+  var it = IX.item[el.getAttribute('data-id')]; if (!it) return;
+  var root = linkRoot(it), nw;
+  change(function () {
+    nw = newItem(it.caseId, 'wait', '확인 요청: ' + it.text.replace(/^(회신|확인 요청): /, ''), { stepId: it.stepId, who: 'in', noParse: true });
+    nw.ref = root ? root.id : it.id; touch('items', nw);
+    ui.sel = it.caseId; ui.openItem = nw.id; ui.focus = 'ttl-' + nw.id;
+  }, '답 기다림에 물어볼 것을 넣었어. 이름 · 누구 답 · 기한을 바로 고쳐');
+};
+
 /* ───────── 건 작업판 (D안) ───────── */
 function allOpen() {
   var out = [];
@@ -1279,7 +1304,7 @@ function workListHtml() {
   var h = '<section class="panel" style="width:380px;flex:none"><div class="row" style="align-items:baseline;gap:10px;padding:16px 16px 12px"><h2 style="font-size:18px;font-weight:700">업체별 건</h2><span class="mut s14">숫자가 지금 단계. 누르면 가운데에 열려.</span></div><div class="scroll" data-sc="wl" style="flex:1">';
   companies().forEach(function (co) {
     var cs = casesOf(co.id, false);
-    h += '<div class="grp"><strong style="font-size:15px;font-weight:700">' + esc(co.name) + '</strong><span class="sp mut s14">건 ' + cs.length + '</span></div>';
+    h += '<div class="grp"><strong style="font-size:15px;font-weight:700">' + esc(co.name) + '</strong><span class="sp mut s14">건 ' + cs.length + '</span><button class="coadd" style="margin:0" data-a="caseNew" data-co="' + co.id + '" title="건 · 항차 추가">+</button></div>';
     cs.forEach(function (c) {
       var ci = caseItems(c.id), lateN = ci.me.concat(ci.wait).filter(isLate).length, first = ci.me[0] || ci.wait[0];
       var flag = lateN ? '<span class="chip red">지남 ' + lateN + '</span>' : (ci.me.length || ci.wait.length) ? '<span class="chip">' + (ci.me.length ? '내 차례 ' + ci.me.length : '기다림 ' + ci.wait.length) + '</span>' : '';
@@ -1371,7 +1396,8 @@ ACT.caseNew = function (el) {
   closeFloat();
   var cur = IX.cs[ui.sel], cos = companies();
   var co = (el && el.getAttribute('data-co')) || (cur && cur.companyId) || (cos[0] && cos[0].id) || '__new';
-  ui.modal = { type: 'case', id: '', companyId: co, newCo: '', kind: 'voy', tplId: 'tpl-voyage', name: '', date: '', desc: '', ref: '' };
+  var mx = 0; if (IX.company[co]) casesOf(co, false).concat(casesOf(co, true)).forEach(function (x) { var m = /^(\d+)\s*항차$/.exec(x.name); if (m && +m[1] > mx) mx = +m[1]; });
+  ui.modal = { type: 'case', id: '', companyId: co, newCo: '', kind: 'voy', tplId: 'tpl-voyage', name: mx ? (mx + 1) + '항차' : '', date: '', desc: '', ref: '' };
   ui.focus = co === '__new' ? 'newCo' : 'cname'; render();
 };
 ACT.caseEdit = function (el) {

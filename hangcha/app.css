@@ -77,6 +77,7 @@ button.chip{cursor:pointer}
 .btn.danger{color:#A31D15}
 .btn.edit{border-color:#2459D9;background:#E8EFFD;color:#1C46AE;font-weight:600}
 .btn.edit:hover{background:#D6E3FC}
+.btn.md.edit{border:1px solid #2459D9}
 .btn.txt{border:0;background:transparent;color:#56606E;padding:0 8px}
 .btn.txt:hover{background:#F0F2F5}
 .main{flex:1;min-height:0;display:flex;gap:20px;padding:16px 28px 20px}
@@ -261,3 +262,6 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .ln.ltgt{cursor:pointer;box-shadow:inset 0 0 0 1px #9DB6EE}
 .ln.ltgt:hover{box-shadow:inset 0 0 0 2px #2459D9}
 .ln.lon{background:#E8EFFD}
+
+.coadd{display:inline-flex;align-items:center;margin-top:6px;height:26px;padding:0 10px;border-radius:13px;border:1px dashed #9DB6EE;background:#fff;color:#1C46AE;font-size:13px;font-weight:600;white-space:nowrap}
+.coadd:hover{border-style:solid;border-color:#2459D9;background:#E8EFFD}

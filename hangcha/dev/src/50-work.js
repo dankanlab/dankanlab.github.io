@@ -51,7 +51,7 @@ function workListHtml() {
   var h = '<section class="panel" style="width:380px;flex:none"><div class="row" style="align-items:baseline;gap:10px;padding:16px 16px 12px"><h2 style="font-size:18px;font-weight:700">업체별 건</h2><span class="mut s14">숫자가 지금 단계. 누르면 가운데에 열려.</span></div><div class="scroll" data-sc="wl" style="flex:1">';
   companies().forEach(function (co) {
     var cs = casesOf(co.id, false);
-    h += '<div class="grp"><strong style="font-size:15px;font-weight:700">' + esc(co.name) + '</strong><span class="sp mut s14">건 ' + cs.length + '</span></div>';
+    h += '<div class="grp"><strong style="font-size:15px;font-weight:700">' + esc(co.name) + '</strong><span class="sp mut s14">건 ' + cs.length + '</span><button class="coadd" style="margin:0" data-a="caseNew" data-co="' + co.id + '" title="건 · 항차 추가">+</button></div>';
     cs.forEach(function (c) {
       var ci = caseItems(c.id), lateN = ci.me.concat(ci.wait).filter(isLate).length, first = ci.me[0] || ci.wait[0];
       var flag = lateN ? '<span class="chip red">지남 ' + lateN + '</span>' : (ci.me.length || ci.wait.length) ? '<span class="chip">' + (ci.me.length ? '내 차례 ' + ci.me.length : '기다림 ' + ci.wait.length) + '</span>' : '';
