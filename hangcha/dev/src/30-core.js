@@ -63,13 +63,13 @@ function headerHtml() {
   var n = new Date(now()), ex = meta().lastExport;
   return '<header class="hd"><h1>항차 상황판</h1>' +
     '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
-    '<span class="mut nw">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
+    '<span class="mut nw hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
     '<div class="row sp" style="gap:10px"><span id="sync">' + syncHtml() + '</span>' +
-    '<span class="mut s14 nw">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
-    '<button class="btn" data-a="export">내보내기</button>' +
-    '<button class="btn" data-a="tplEdit">단계 수정</button>' +
+    '<span class="mut s14 nw hexp">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
+    '<button class="btn hx" data-a="export">내보내기</button>' +
+    '<button class="btn hx" data-a="tplEdit">단계 수정</button>' +
     '<button class="btn" data-a="caseNew">건 추가</button>' +
-    '<button class="btn pri" data-a="mailOpen">메일 붙이기</button>' +
+    '<button class="btn pri hx" data-a="mailOpen">메일 붙이기</button>' +
     '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
 }
 function barsHtml() {
@@ -84,6 +84,7 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
+    '<button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
     '<button data-a="install">앱으로 설치 (주소창 없이 열기)</button>' +
     '<button data-a="companies">업체 관리</button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
@@ -180,5 +181,6 @@ ACT.install = function () {
   ui.menu = false; render();
   if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) { toast('이미 앱으로 열려 있어'); return; }
   if (bip) { var e = bip; bip = null; e.prompt(); return; }
-  toast('크롬: 오른쪽 위 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치. 엣지: … → 앱 → 이 사이트를 앱으로 설치'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { document.getElementById('toast').innerHTML = ''; }, 12000);
+  var ua = navigator.userAgent;
+  toast(/SamsungBrowser/i.test(ua) ? '아래 ≡ 메뉴 → 현재 페이지 추가 → 홈 화면' : /iPhone|iPad/i.test(ua) ? 'Safari 아래 공유 버튼(□↑) → 홈 화면에 추가' : /Android/i.test(ua) ? '크롬 오른쪽 위 ⋮ → 홈 화면에 추가 → 설치' : '크롬: 오른쪽 위 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치. 엣지: … → 앱 → 이 사이트를 앱으로 설치'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { document.getElementById('toast').innerHTML = ''; }, 12000);
 };

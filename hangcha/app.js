@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":8};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":9};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var DAY = 86400000, HOUR = 3600000, MIN = 60000;
@@ -600,13 +600,13 @@ function headerHtml() {
   var n = new Date(now()), ex = meta().lastExport;
   return '<header class="hd"><h1>항차 상황판</h1>' +
     '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
-    '<span class="mut nw">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
+    '<span class="mut nw hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
     '<div class="row sp" style="gap:10px"><span id="sync">' + syncHtml() + '</span>' +
-    '<span class="mut s14 nw">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
-    '<button class="btn" data-a="export">내보내기</button>' +
-    '<button class="btn" data-a="tplEdit">단계 수정</button>' +
+    '<span class="mut s14 nw hexp">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
+    '<button class="btn hx" data-a="export">내보내기</button>' +
+    '<button class="btn hx" data-a="tplEdit">단계 수정</button>' +
     '<button class="btn" data-a="caseNew">건 추가</button>' +
-    '<button class="btn pri" data-a="mailOpen">메일 붙이기</button>' +
+    '<button class="btn pri hx" data-a="mailOpen">메일 붙이기</button>' +
     '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
 }
 function barsHtml() {
@@ -621,6 +621,7 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
+    '<button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
     '<button data-a="install">앱으로 설치 (주소창 없이 열기)</button>' +
     '<button data-a="companies">업체 관리</button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
@@ -717,7 +718,8 @@ ACT.install = function () {
   ui.menu = false; render();
   if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) { toast('이미 앱으로 열려 있어'); return; }
   if (bip) { var e = bip; bip = null; e.prompt(); return; }
-  toast('크롬: 오른쪽 위 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치. 엣지: … → 앱 → 이 사이트를 앱으로 설치'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { document.getElementById('toast').innerHTML = ''; }, 12000);
+  var ua = navigator.userAgent;
+  toast(/SamsungBrowser/i.test(ua) ? '아래 ≡ 메뉴 → 현재 페이지 추가 → 홈 화면' : /iPhone|iPad/i.test(ua) ? 'Safari 아래 공유 버튼(□↑) → 홈 화면에 추가' : /Android/i.test(ua) ? '크롬 오른쪽 위 ⋮ → 홈 화면에 추가 → 설치' : '크롬: 오른쪽 위 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치. 엣지: … → 앱 → 이 사이트를 앱으로 설치'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { document.getElementById('toast').innerHTML = ''; }, 12000);
 };
 
 /* ───────── 전체 판 (처음 E안) ───────── */
@@ -830,7 +832,7 @@ function boardHtml() {
     '<div class="scroll" data-sc="board" style="flex:1;padding:0 8px">' + body + '</div>' +
     '<div class="strip"><div class="row" style="align-items:baseline;gap:10px"><strong style="font-size:16px;font-weight:700">시간순으로</strong><span class="mut s14">지난 것 먼저, 그다음 가까운 순. 기다리던 답이 시간 안에 안 오면 빨갛게 바뀌고 내 차례로 넘어와.' + more + '</span></div>' +
     (strip ? '<div class="grid3">' + strip + '</div>' : '<span class="none" style="padding:0">기한을 붙인 안건이 아직 없어.</span>') + '</div></section>' +
-    sideHtml() + railHtml() + '</main>';
+    (ui.sel && IX.cs[ui.sel] ? '<div class="sback" data-a="sideClose" aria-hidden="true"></div>' : '') + sideHtml() + railHtml() + '</main>';
 }
 
 /* ───────── 오른쪽: 고른 건 ───────── */
@@ -927,7 +929,7 @@ function railHtml() {
 /* 오른쪽 위 큰 탭: 안건 | 노트. 노트가 있으면 점 */
 function sideTabsHtml(c) {
   var t = ui.sideTab || 'items', any = hasNote(c, '') || (c.steps || []).some(function (s) { return hasNote(c, s.id); });
-  return '<div class="stabs" role="tablist"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
+  return '<div class="row stop"><button class="sclose" data-a="sideClose" aria-label="닫기">✕ 닫기</button></div><div class="stabs" role="tablist"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
     '<button role="tab" class="' + (t === 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="notes">✎ 노트' + (any ? '<i class="nd" title="노트 있음"></i>' : '') + '</button></div>';
 }
 /* 안건 탭에서도 지금 단계 노트 첫 줄을 보여주고, 누르면 바로 노트 쓰기 */
@@ -962,7 +964,7 @@ function notesSideHtml(c) {
 }
 function sideHtml() {
   var c = IX.cs[ui.sel];
-  if (!c) return '<aside class="panel side"><div class="none" style="padding:0">왼쪽에서 건을 누르면 여기에 단계, 안건, 기록, 노트가 열려.</div></aside>';
+  if (!c) return '<aside class="panel side empty"><div class="none" style="padding:0">왼쪽에서 건을 누르면 여기에 단계, 안건, 기록, 노트가 열려.</div></aside>';
   if (ui.sideTab === 'notes') return notesSideHtml(c);
   var ci = caseItems(c.id);
   var logs = logsOf(c.id).filter(function (l) { return !(l.from === 'sys' && l.itemId); }).sort(function (a, b) { return b.t - a.t; });
@@ -1296,6 +1298,8 @@ CHG.itemRef = function (el) {
   var it = IX.item[el.getAttribute('data-id')]; if (!it) return; var v = el.value, p = v && IX.item[v];
   change(function () { it.ref = p ? (linkRoot(p) || p).id : ''; touch('items', it); }, p ? '이었어' : '이음을 풀었어');
 };
+
+ACT.sideClose = function () { ui.sel = ''; ui.openItem = ''; ui.add = null; render(); };
 
 /* ───────── 건 작업판 (D안) ───────── */
 function allOpen() {

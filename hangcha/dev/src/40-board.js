@@ -108,7 +108,7 @@ function boardHtml() {
     '<div class="scroll" data-sc="board" style="flex:1;padding:0 8px">' + body + '</div>' +
     '<div class="strip"><div class="row" style="align-items:baseline;gap:10px"><strong style="font-size:16px;font-weight:700">시간순으로</strong><span class="mut s14">지난 것 먼저, 그다음 가까운 순. 기다리던 답이 시간 안에 안 오면 빨갛게 바뀌고 내 차례로 넘어와.' + more + '</span></div>' +
     (strip ? '<div class="grid3">' + strip + '</div>' : '<span class="none" style="padding:0">기한을 붙인 안건이 아직 없어.</span>') + '</div></section>' +
-    sideHtml() + railHtml() + '</main>';
+    (ui.sel && IX.cs[ui.sel] ? '<div class="sback" data-a="sideClose" aria-hidden="true"></div>' : '') + sideHtml() + railHtml() + '</main>';
 }
 
 /* ───────── 오른쪽: 고른 건 ───────── */
@@ -205,7 +205,7 @@ function railHtml() {
 /* 오른쪽 위 큰 탭: 안건 | 노트. 노트가 있으면 점 */
 function sideTabsHtml(c) {
   var t = ui.sideTab || 'items', any = hasNote(c, '') || (c.steps || []).some(function (s) { return hasNote(c, s.id); });
-  return '<div class="stabs" role="tablist"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
+  return '<div class="row stop"><button class="sclose" data-a="sideClose" aria-label="닫기">✕ 닫기</button></div><div class="stabs" role="tablist"><button role="tab" class="' + (t !== 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="items">안건</button>' +
     '<button role="tab" class="' + (t === 'notes' ? 'on' : '') + '" data-a="sideTab" data-v="notes">✎ 노트' + (any ? '<i class="nd" title="노트 있음"></i>' : '') + '</button></div>';
 }
 /* 안건 탭에서도 지금 단계 노트 첫 줄을 보여주고, 누르면 바로 노트 쓰기 */
@@ -240,7 +240,7 @@ function notesSideHtml(c) {
 }
 function sideHtml() {
   var c = IX.cs[ui.sel];
-  if (!c) return '<aside class="panel side"><div class="none" style="padding:0">왼쪽에서 건을 누르면 여기에 단계, 안건, 기록, 노트가 열려.</div></aside>';
+  if (!c) return '<aside class="panel side empty"><div class="none" style="padding:0">왼쪽에서 건을 누르면 여기에 단계, 안건, 기록, 노트가 열려.</div></aside>';
   if (ui.sideTab === 'notes') return notesSideHtml(c);
   var ci = caseItems(c.id);
   var logs = logsOf(c.id).filter(function (l) { return !(l.from === 'sys' && l.itemId); }).sort(function (a, b) { return b.t - a.t; });
@@ -574,3 +574,5 @@ CHG.itemRef = function (el) {
   var it = IX.item[el.getAttribute('data-id')]; if (!it) return; var v = el.value, p = v && IX.item[v];
   change(function () { it.ref = p ? (linkRoot(p) || p).id : ''; touch('items', it); }, p ? '이었어' : '이음을 풀었어');
 };
+
+ACT.sideClose = function () { ui.sel = ''; ui.openItem = ''; ui.add = null; render(); };
