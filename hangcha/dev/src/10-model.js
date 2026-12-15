@@ -188,6 +188,17 @@ function dateClash(c) { var a = parseRdd(c.ship), b = parseRdd(c.date); return !
 function passedStep(c, no) { var cur = curStep(c); return stageState(c) === 'end' || !!(cur && +cur.no > no) || (c.steps || []).some(function (s) { return s.no === String(no) && s.st === 'done'; }); }
 function shipDone(c) { return passedStep(c, 13); }      // 선적 끝
 function arrivedDone(c) { return passedStep(c, 14); }   // 도착 · 인수 끝
+/* 운송 방식: c.mode 'air'(항공) | 'sea'(해운) | ''. 반입일은 고객이 정한 고정값, 출하일은 방식마다 걸리는 날(설정)만큼 앞으로.
+ * 출하일을 손으로 고치면 shipAuto=0 이 되어 그 값을 지킴. dk = 반입일 키('date' 또는 대화창의 'rdd') */
+var MODES = [['air', '항공'], ['sea', '해운']];
+function modeName(m) { return m === 'air' ? '항공' : m === 'sea' ? '해운' : ''; }
+function leadDays(mode) { var m = meta(), v = mode === 'air' ? m.leadAir : mode === 'sea' ? m.leadSea : ''; v = parseInt(v, 10); return v >= 0 ? v : null; }
+function autoShip(o, dk) {
+  if (o.ship && !o.shipAuto) return false;
+  var L = leadDays(o.mode), r = parseRdd(o[dk]);
+  if (L == null || !r || r.month) return false;
+  var t = r.t - L * DAY; o.ship = ymd(t); o.shipAuto = 1; return true;
+}
 function rddLabel(v, short) { var r = parseRdd(v); if (!r) return '일정 확인 필요'; return r.month ? r.m + '월 중' : short ? fmtMD(r.t) : fmtFull(r.t); }
 /* 날짜 드롭다운(년 · 월 · 일). 월에서 '일정 확인 필요'를 고르면 날짜가 비어. key는 CHG.dsel이 값을 넣을 곳 */
 function dateSelHtml(v, attrs, big) {

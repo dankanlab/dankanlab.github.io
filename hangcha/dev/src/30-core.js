@@ -103,7 +103,7 @@ function menuHtml() {
     '<button data-a="companies">업체 관리</button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
     '<button data-a="export">파일로 내보내기</button>' +
-    '<button data-a="settings">우리 회사 메일 주소 설정</button>' +
+    '<button data-a="settings">설정 (항공 · 해운 걸리는 날, 메일 주소)</button>' +
     (mode === 'google' ? '<button data-a="syncRetry">지금 드라이브와 맞추기</button><button data-a="logout">로그아웃</button>' : '') +
     '<div class="mi"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · 문의 ' + esc(CFG.contact || '') + '<br>버전 ' + esc(CFG.build) + '</div></div>';
 }

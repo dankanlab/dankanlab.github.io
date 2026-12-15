@@ -445,3 +445,5 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .lr .lds{flex:1 1 100%;max-width:none;order:5;padding-left:40px}
 .lr .lds .dsel{max-width:none}
 @media (max-width:700px){ .lotrow .lds,.lr .lds{padding-left:0} }
+.mdb{display:inline-flex;gap:4px;flex:none}
+.mdb .fl{height:28px;padding:0 10px}
