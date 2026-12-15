@@ -12,6 +12,51 @@ module.exports = function (name, now) {
   const cs = (id, coId, kind, tpl, nm, date, st, desc) => d.cases.push({ id, u: 1, companyId: coId, kind, tplId: tpl, name: nm, date: date || '', desc: desc || '', ref: '', order: d.cases.length + 1, closed: false, steps: st, c: now - 30 * D });
   const it = (caseId, side, text, o) => d.items.push(Object.assign({ id: 'i' + (++k), u: 1, caseId, stepId: '', text, side, who: '', due: 0, day: 0, wk: '', after: '', c: now - 2 * D + k, m: now - 2 * D }, o || {}));
   const lg = (caseId, stepId, t, from, text, o) => d.logs.push(Object.assign({ id: 'l' + (++k), u: 1, caseId, stepId, itemId: '', t, from, text, sum: '', shared: '' }, o || {}));
+  if (name === 'stress') {
+    /* 디자인 검사용: 긴 업체명(30자) · 긴 안건(60자) · 회차 6개 · 업체 8개. 모두 지어낸 이름 */
+    const ymd2 = (t) => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    const CN = ['가나다 인터내셔널 테크놀로지 북미 법인 (오스틴)', '업체 B', 'LONGNAME GLOBAL MANUFACTURING HOLDINGS', '라마바 정밀기계 유럽 판매 법인 주식회사', '업체 E', '사아자 에너지 솔루션즈 아시아 퍼시픽', '업체 G', 'QRS Advanced Materials & Components Co.'];
+    CN.forEach((n, i) => co('s' + i, n));
+    const L60 = '고객 요청 사양 변경분 반영한 제품사양서 rev.3 초안 작성 후 내부 검토 회람 및 고객 회신';
+    const W60 = 'Revised specification sheet confirmation and updated delivery schedule reply';
+    CN.forEach((n, i) => {
+      const id = 's' + i;
+      cs(id + 'o', id, 'voy', 'tpl-order', i % 2 ? 'PO 4500012345-A (2차 증설 라인)' : 'PO ' + (1001 + i), '', steps(id + 'o', 3, 10, 3 + (i * 2) % 8), '모델 X');
+      const o = d.cases[d.cases.length - 1]; o.qty = String(12 + i * 3);
+      const nl = i === 0 ? 6 : i % 3 === 0 ? 3 : i % 3 === 1 ? 0 : 2;
+      if (!nl) { o.tplId = 'tpl-voyage'; o.steps = steps(id + 'o', 3, 18, 12); o.date = ymd2(now + 40 * D); o.ship = ymd2(now + 12 * D); o.mode = 'sea'; }
+      for (let j = 0; j < nl; j++) { cs(id + 'l' + j, id, 'lot', 'tpl-lot', (j + 1) + '차', j < 4 ? ymd2(now + (j * 35 - 10) * D) : '', steps(id + 'l' + j, 11, 17, j < 3 ? 11 + j : 0)); const c = d.cases[d.cases.length - 1]; c.parent = id + 'o'; c.qty = String(2 + j); c.order = j + 1; if (j < 4) c.ship = ymd2(now + (j * 35 - 30) * D); if (j < 2) c.mode = j ? 'sea' : 'air'; }
+      it(id + 'o', 'me', i === 0 ? L60 : '사양 확정 회신', { due: i % 2 ? eod(now) : now - 3 * H, day: i % 2 });
+      it(id + 'o', 'me', '수주검토 회의 자료 준비', { due: eod(now + 2 * D), day: 1 });
+      it(id + 'o', 'wait', i === 0 ? W60 : '납기 회신', { who: 'cu', due: i % 3 ? eod(now + D) : now - 50 * 60e3, day: i % 3 ? 1 : 0, wk: '1h', after: 'call' });
+      it(id + 'o', 'wait', '원가 검토 의견', { who: 'in' });
+      if (nl) { it(id + 'l0', 'me', L60, { due: eod(now + 3 * D), day: 1 }); it(id + 'l0', 'wait', '포워더 스케줄 회신', { who: 'cu', due: eod(now + D), day: 1 }); it(id + 'l1', 'wait', W60, { who: 'in' }); }
+      if (i < 3) { cs(id + 'p', id, 'past', 'tpl-po', '유상 부품 PO 3건 (전원 장치 · 센서 모듈 · 케이블 세트)', '', steps(id + 'p', 6, 16, 11)); it(id + 'p', 'me', 'ETA 고객 회신'); it(id + 'p', 'wait', '납품예정일 확인', { who: 'in', due: now + 70 * 60e3 }); }
+      for (let q = 0; q < 3; q++) it(id + 'o', 'done', '끝난 안건 ' + (q + 1), { doneAt: now - (q + 1) * D, prev: q % 2 ? 'wait' : 'me' });
+    });
+    /* 흐름(연결) · 하위 일 */
+    const f = (cid, side) => d.items.filter(x => x.caseId === cid && x.side === side);
+    const a = f('s0o', 'me'), b = f('s0o', 'wait');
+    b[0].ref = a[0].id; b[1].ref = a[1].id;
+    it('s0o', 'me', '회신: 납기', { ref: b[0].id });
+    it('s0o', 'me', '사양서 표지 · 개정 이력 정리', { parent: a[1].id }); it('s0o', 'me', '회의실 예약', { parent: a[1].id });
+/* 고정 메모 · 하위 건(PO마다 한 줄) · 갈라지는 흐름 */
+    const cById = (x) => d.cases.filter(c => c.id === x)[0];
+    cById('s0o').facts = [{ id: 'f1', k: 'ETA', v: '1/18 (부산 출항 기준, 통관 2일 포함)' }, { id: 'f2', k: '품번', v: 'AB-1234-XZ / AB-1234-YY' }, { id: 'f3', k: '담당자', v: '구매팀 김대리 (내선 1234)' }, { id: 'f4', k: '결제 조건', v: 'T/T 30일' }, { id: 'f5', k: '', v: '라벨은 영문 표기만 허용' }];
+    cById('s0l0').facts = [{ id: 'f6', k: 'ETA', v: '2/3' }, { id: 'f7', k: '포워더', v: '담당 박과장' }];
+    ['PO 2406', 'PO 2407', 'PO 2408 (센서 모듈 교체용 케이블 세트 포함, 긴급)'].forEach((n, j) => {
+      cs('s0p' + j, 's0', 'lot', 'tpl-po', n, j === 0 ? ymd2(now + 20 * D) : '', steps('s0p' + j, 6, 16, j === 2 ? 0 : 8 + j)); const c = cById('s0p' + j); c.parent = 's0p'; c.order = j + 1; if (j === 0) c.ship = ymd2(now + 9 * D);
+      c.facts = [{ id: 'fp' + j, k: 'ETA', v: (1 + j) + '/1' + j }].concat(j === 1 ? [{ id: 'fq', k: '품번', v: 'PS-900' }] : []);
+      it('s0p' + j, 'me', n.slice(0, 7) + ' ETA 고객 회신'); if (j < 2) it('s0p' + j, 'wait', '납품예정일 확인', { who: 'in', due: eod(now + D), day: 1 });
+    });
+    it('s1o', 'me', '견적 조건 정리해서 양쪽에 문의'); const fa = d.items[d.items.length - 1];
+    it('s1o', 'wait', '내부 원가 담당자 답', { who: 'in', ref: fa.id }); const fw1 = d.items[d.items.length - 1];
+    it('s1o', 'wait', '고객 구매 담당자 답', { who: 'cu', ref: fa.id }); const fw2 = d.items[d.items.length - 1];
+    it('s1o', 'me', '회신: 내부 원가 반영', { ref: fw1.id }); it('s1o', 'me', '회신: 고객 조건 반영', { ref: fw2.id });
+    lg('s0o', 's0o-s3', now - 100 * 60e3, 'us', 'RE: RE: RE: [External] Revised specification sheet and delivery schedule confirmation request', { sum: '사양 변경분 3건 반영 요청, 납기는 2주 뒤 회신하겠다고 함' });
+    lg('s0o', 's0o-s3', now - 2 * D, 'cu', 'PO 접수 메일', { shared: 'n' }); lg('s0o', 's0o-s3', now - 3 * D, 'in', '수주검토위원회 개최 안내'); lg('s0o', 's0o-s3', now - 4 * D, 'memo', '초안 작성 시작');
+    return d;
+  }
   co('coa', '업체 A', 'alpha.example'); co('cob', '업체 B', 'beta.example'); co('c', '업체 C'); co('dd', '업체 D'); co('e', '업체 E');
   cs('t1', 'coa', 'voy', 'tpl-voyage', '1항차', '2027-04-13', steps('t1', 3, 18, 9), '모델 X 4대');
   { const c = d.cases[d.cases.length - 1]; c.name = 'PO 1001'; c.desc = '모델 X'; c.date = ''; c.qty = '15'; c.tplId = 'tpl-order'; c.steps = steps('t1', 3, 10, 9); }

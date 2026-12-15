@@ -48,7 +48,7 @@ T['로그인 표가 만료되면 조용히 다시 받아 저장을 이어감'] =
   await h.page.reload(); await h.page.waitForSelector('.bd tbody tr'); await settle(h.page, 1500);
   assert.equal(h.G.auths, before + 1);
   assert.ok(/저장됨/.test(await h.page.locator('.sync').innerText()));
-  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr)').count(), 1);
+  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr):not(.cogap)').count(), 1);
   await h.close();
 };
 T['조용히 다시 받기가 실패하면 알리고 이 PC 저장은 계속됨'] = async () => {
@@ -97,7 +97,7 @@ T['계정을 바꾸면 자료가 섞이지 않음'] = async () => {
   await h.page.waitForSelector('.login');
   h.G.current = 'u2';
   await h.page.click('[data-a="login"]'); await h.page.waitForSelector('.hd'); await settle(h.page, 800);
-  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr)').count(), 0);
+  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr):not(.cogap)').count(), 0);
   await addCase(h.page, 'Beta', 'u2의 건'); await settle(h.page);
   assert.equal(h.remote('u2').cases[0].name, 'u2의 건'); assert.equal(h.remote('u1').cases.length, 1); assert.equal(h.remote('u1').cases[0].name, 'u1의 건');
   await h.page.click('.hd [data-a="menu"]:last-child'); await h.page.click('[data-a="logout"]'); await h.page.click('[data-a="doLogout"]');
@@ -131,12 +131,12 @@ T['기다리던 답이 시간을 넘기면 내 차례로 넘어오고 제목에 
 };
 T['내보낸 파일을 다른 브라우저에서 가져오면 그대로 보임'] = async () => {
   const h = await H.open({ seed: 'demo', now: NOW });
-  const [dl] = await Promise.all([h.page.waitForEvent('download'), h.page.click('.hd [data-a="export"]')]);
+  const [dl] = await Promise.all([h.page.waitForEvent('download'), (async () => { await h.page.click('.hd [data-a="menu"]'); await h.page.click('.menu [data-a="export"]'); })()]);
   const f = await dl.path(); assert.ok(/^hangcha-20261214-1450\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   const b = await H.open({ mode: 'local', seed: 'empty', now: NOW, server: h.srv, browser: h.browser, google: h.G });
   const [fc] = await Promise.all([b.page.waitForEvent('filechooser'), b.page.click('[data-a="import"]')]);
   await fc.setFiles(f); await b.page.waitForSelector('.dlg'); await b.page.click('[data-a="importDo"][data-v="merge"]');
-  assert.equal(await b.page.locator('.bd tbody tr:not(.cohr)').count(), 11);
+  assert.equal(await b.page.locator('.bd tbody tr:not(.cohr):not(.cogap)').count(), 11);
   assert.equal(await b.page.locator('.bd thead th').nth(2).innerText(), await h.page.locator('.bd thead th').nth(2).innerText());
   await h.close();
 };
@@ -175,11 +175,141 @@ T['한글을 조합하는 중의 Enter는 저장하지 않음'] = async () => {
   assert.equal(await h.page.locator('tr[data-id="t2"] td[data-side="me"] .ln').count(), 1);
   await h.close();
 };
+const txts = (p, sel) => p.locator(sel).allInnerTexts();
+T['한글 마지막 글자를 조합하다 Enter를 쳐도 한 번만 저장'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const cdp = await p.context().newCDPSession(p), cell = 'tr[data-id="t1l2"] td[data-side="me"]';
+  const before = await p.locator(cell + ' .ln').count();
+  // 윈도우 크롬: Enter 는 keydown(229, 조합 중) → 조합 끝. 진짜 Enter keydown 은 안 옴
+  await p.click(cell + ' .qline'); await p.keyboard.type('서류 ');
+  await cdp.send('Input.imeSetComposition', { text: '확인', selectionStart: 2, selectionEnd: 2 });
+  await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Process', code: 'Enter', keyCode: 229, isComposing: true, bubbles: true })));
+  await cdp.send('Input.insertText', { text: '확인' }); await p.waitForTimeout(200);
+  assert.deepEqual((await txts(p, cell + ' .ln .tx')).filter(t => /확인/.test(t)), ['서류 확인']);
+  assert.equal(await p.locator(cell + ' .ln').count(), before + 1);
+  assert.equal(await p.locator(cell + ' .qline').inputValue(), '');
+  // 맥 크롬: 조합 끝 뒤에 진짜 Enter keydown 이 한 번 더 옴 → 그래도 한 줄만
+  await p.click(cell + ' .qline');
+  await cdp.send('Input.imeSetComposition', { text: '둘째', selectionStart: 2, selectionEnd: 2 });
+  await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 229, isComposing: true, bubbles: true })));
+  await cdp.send('Input.insertText', { text: '둘째' });
+  await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true })));
+  await p.waitForTimeout(200);
+  assert.equal(await p.locator(cell + ' .ln').count(), before + 2);
+  // 사파리: 조합 끝 → Enter(229, 조합 아님)
+  await p.click(cell + ' .qline');
+  await cdp.send('Input.imeSetComposition', { text: '셋째', selectionStart: 2, selectionEnd: 2 });
+  await cdp.send('Input.insertText', { text: '셋째' });
+  await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 229, bubbles: true })));
+  await p.waitForTimeout(200);
+  assert.equal(await p.locator(cell + ' .ln').count(), before + 3);
+  // 조합이 아직 안 끝났으면(글자를 더 치는 중) 저장하지 않음
+  await p.click(cell + ' .qline');
+  await cdp.send('Input.imeSetComposition', { text: '넷', selectionStart: 1, selectionEnd: 1 });
+  await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Process', code: 'KeyA', keyCode: 229, isComposing: true, bubbles: true })));
+  await p.waitForTimeout(200);
+  assert.equal(await p.locator(cell + ' .ln').count(), before + 3);
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+T['고정 메모: "이름: 값"으로 쓰면 건 칸에 보이고, 고치고 지우고 되돌릴 수 있음'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]';
+  await p.locator(row + ' .nm').hover(); await p.click(row + ' [data-a="factOpen"]');
+  await p.keyboard.type('ETA: 1/18'); await p.keyboard.press('Enter');
+  await p.keyboard.type('품번 AB-12'); await p.keyboard.press('Enter');           // 써 본 이름은 콜론 없이도
+  await p.keyboard.type('10:30 회의 때 확인'); await p.keyboard.press('Enter');     // 시간은 이름으로 안 읽음
+  assert.deepEqual(await txts(p, row + ' .fxs .fk'), ['ETA', '품번']);
+  assert.deepEqual(await txts(p, row + ' .fxs .fv'), ['1/18', 'AB-12', '10:30 회의 때 확인']);
+  await p.keyboard.press('Escape'); assert.equal(await p.locator('.pop').count(), 0);
+  await p.click(row + ' .nm');                                                      // 오른쪽 칸에서 값 고치기
+  await p.fill('.side .fr:first-child .fvi', '1/25'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  assert.equal((await txts(p, row + ' .fxs .fv'))[0], '1/25');
+  await p.locator('.side .fr').first().hover(); await p.click('.side .fr:first-child .fdel');
+  assert.deepEqual(await txts(p, row + ' .fxs .fk'), ['품번']);
+  await p.locator('h1').first().click(); await p.keyboard.press('Control+z');
+  assert.deepEqual(await txts(p, row + ' .fxs .fk'), ['ETA', '품번']);
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])).cases.filter(c => c.id === 'b1')[0].facts.length);
+  assert.equal(saved, 3);
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+T['하위 건: 이름만 쓰고 Enter로 연달아 만들고, 윗 건 아래에 따로 줄이 생김'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  await p.locator('tr[data-id="b1"] .nm').hover(); await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]');
+  await p.keyboard.type('PO 2406'); await p.keyboard.press('Enter'); await p.keyboard.type('PO 2407'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  const rows = await p.locator('.bd tbody tr[data-id]:not(.cohr)').evaluateAll(els => els.map(e => [e.querySelector('.nm').textContent, e.classList.contains('lotr')]));
+  const i = rows.findIndex(r => r[0] === '유상 부품 PO 3건');
+  assert.deepEqual(rows.slice(i, i + 4).map(r => r.join('/')), ['유상 부품 PO 3건/false', 'PO 2406/true', 'PO 2407/true', '전원 장치 고장/false']);
+  assert.equal(await p.locator('tr[data-id="b1"] .ck2').innerText(), '하위 2');
+  // 하위 건은 자기 안건 · 메모를 따로 가짐
+  const sub = p.locator('.bd tbody tr.lotr', { hasText: 'PO 2406' });
+  await sub.locator('td[data-side="me"] .cellplus').click(); await p.keyboard.type('ETA 회신'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  assert.deepEqual(await sub.locator('td[data-side="me"] .ln .tx').allInnerTexts(), ['ETA 회신']);
+  assert.ok(/유상 부품 PO 3건 의 하위 건/.test(await p.locator('.side .crumb').innerText()));
+  // 윗 건을 접으면 숫자만 남고, 업체 줄의 + 건 추가도 이름만으로
+  await p.click('tr[data-id="b1"] .pm'); assert.equal(await p.locator('.bd tbody tr.lotr', { hasText: 'PO 240' }).count(), 1);   // 고른 줄은 남김
+  await p.locator('h1').first().click(); assert.equal(await p.locator('.bd tbody tr.lotr', { hasText: 'PO 240' }).count(), 0);
+  await p.locator('tr.cohr', { hasText: '업체 B' }).locator('.coadd').click(); await p.keyboard.type('PO 2500'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.bd tbody tr[data-id]', { hasText: 'PO 2500' }).count(), 1);
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+T['줄을 끌어서 같은 칸 안에서 순서를 바꿈'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, cell = 'tr[data-id="t1"] td[data-side="wait"]';
+  const a = await txts(p, cell + ' .ln:not(.done) .tx'); assert.ok(a.length >= 2, JSON.stringify(a));
+  const src = p.locator(cell + ' .ln:not(.done)').nth(a.length - 1), dst = p.locator(cell + ' .ln:not(.done)').nth(0), bb = await dst.boundingBox();
+  await src.dragTo(dst, { targetPosition: { x: 60, y: 3 } }); await p.waitForTimeout(300);
+  const b = await txts(p, cell + ' .ln:not(.done) .tx');
+  assert.deepEqual(b, [a[a.length - 1]].concat(a.slice(0, -1)), JSON.stringify([a, b, bb]));
+  await p.locator('h1').first().click(); await p.keyboard.press('Control+z');
+  assert.deepEqual(await txts(p, cell + ' .ln:not(.done) .tx'), a);
+  await p.keyboard.press('Control+y');
+  assert.deepEqual(await txts(p, cell + ' .ln:not(.done) .tx'), b);
+  await p.reload(); await p.waitForSelector('.bd');
+  assert.deepEqual(await txts(p, cell + ' .ln:not(.done) .tx'), b);                 // 다시 열어도 그 순서
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+T['한 줄에서 답 기다림이 둘로 갈리면 갈래마다 색이 다르고 각자 이어짐'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="t2"]';
+  await p.click(row + ' td[data-side="me"] .cellplus'); await p.keyboard.type('양쪽에 문의'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  await p.locator(row + ' td[data-side="me"] .ln').hover(); await p.click(row + ' td[data-side="me"] .ln [data-a="addReply"]');
+  await p.keyboard.type('내부 답'); await p.keyboard.press('Enter'); await p.keyboard.type('고객 답'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  const w = p.locator(row + ' td[data-side="wait"] .ln'); assert.equal(await w.count(), 2);
+  await w.nth(0).hover(); await w.nth(0).locator('[data-a="itReply"]').click();     // 내부 답이 옴 → 그 갈래만 내 차례로 이어짐
+  const col = (sel) => p.locator(sel).evaluateAll(els => els.map(e => e.style.getPropertyValue('--lc')));
+  const lc = await p.locator(row + ' .ln').evaluateAll(els => els.map(e => [e.querySelector('.tx').textContent, e.style.getPropertyValue('--lc')]));
+  const m = Object.fromEntries(lc);
+  assert.ok(m['양쪽에 문의'] && m['내부 답'] && m['고객 답'], JSON.stringify(lc));
+  assert.notEqual(m['내부 답'], m['고객 답']); assert.notEqual(m['내부 답'], m['양쪽에 문의']);
+  assert.equal(m['회신: 내부'], m['내부 답'], JSON.stringify(lc));
+  const strokes = await p.locator('svg.links path[fill="none"]').evaluateAll(els => els.map(e => e.getAttribute('stroke')));
+  assert.equal(strokes.length, 3); assert.equal(new Set(strokes).size, 2, JSON.stringify(strokes));
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+
+T['메일 제목에 하위 건 이름(PO 번호)이 있으면 그 줄에 붙음'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  await p.locator('tr[data-id="b1"] .nm').hover(); await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]');
+  await p.keyboard.type('PO 2406'); await p.keyboard.press('Enter'); await p.keyboard.type('PO 2407'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  await p.click('.hd [data-a="mailOpen"]');
+  await p.fill('[data-fk="mraw"]', 'From: buyer@beta.example\nSent: Monday, December 14, 2026 9:10 AM\nSubject: RE: po 2407 ETA update\n\nbody\nFrom: buyer@beta.example\nSent: Monday, December 14, 2026 9:30 AM\nSubject: Power supply warranty\n');
+  const picked = await p.locator('#mpRows select[data-c="mailCase"]').evaluateAll(els => els.map(e => e.options[e.selectedIndex].textContent));
+  assert.ok(/^PO 2407/.test(picked[0]), JSON.stringify(picked));
+  assert.ok(!/^PO 240/.test(picked[1]), JSON.stringify(picked));
+  await p.click('#mpSave');
+  await p.locator('.bd tbody tr.lotr', { hasText: 'PO 2407' }).locator('.nm').click();
+  assert.ok(/po 2407 ETA update/.test(await p.locator('.side').innerText()));
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+
 (async () => {
   const only = process.argv[2]; let fail = 0;
   for (const k of Object.keys(T)) {
     if (only && !k.includes(only)) continue;
-    try { await T[k](); console.log('✓', k); } catch (e) { fail++; console.log('✗', k, '\n   ', String(e && e.message || e).split('\n').slice(0, 6).join('\n    ')); }
+    try { await T[k](); console.log('✓', k); } catch (e) { fail++; console.log('✗', k, '\n   ', String(e && e.message || e).split("\n").slice(0, 16).join('\n    ')); }
   }
   console.log(fail ? fail + '개 실패' : '모두 통과'); process.exit(fail ? 1 : 0);
 })();

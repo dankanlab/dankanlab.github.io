@@ -123,7 +123,7 @@ function casesOf(companyId, closed) {
   var all = Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.companyId === companyId && !!c.closed === !!closed; });
   var srt = function (a, b) { return (KORD[a.kind] || 0) - (KORD[b.kind] || 0) || (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); };
   var tops = all.filter(function (c) { return !isLot(c) || !parentOf(c) || parentOf(c).companyId !== companyId; }).sort(srt), out = [];
-  tops.forEach(function (c) { out.push(c); if (c.kind === 'voy') all.filter(function (x) { return isLot(x) && x.parent === c.id && tops.indexOf(x) < 0; }).sort(srt).forEach(function (x) { out.push(x); }); });
+  tops.forEach(function (c) { out.push(c); all.filter(function (x) { return isLot(x) && x.parent === c.id && tops.indexOf(x) < 0; }).sort(srt).forEach(function (x) { out.push(x); }); });
   all.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });   // 주문은 접혔는데 회차만 열려 있는 경우 등
   return out;
 }
@@ -181,7 +181,11 @@ function lotNo(i) { return (i + 1) + '차'; }
 function isLot(c) { return c && c.kind === 'lot'; }
 function parentOf(c) { return isLot(c) ? IX.cs[c.parent] || null : null; }
 function lotsOfOrder(o) { return Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.parent === o.id && isLot(c); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); }); }
-function caseTitle(c) { var p = parentOf(c); return p ? p.name + ' ' + c.name : c.name; }
+function hasKids(c) { return !isLot(c) && lotsOfOrder(c).length > 0; }
+/* 하위 건: 주문 아래 회차와 같은 방식(kind 'lot' + parent)인데 윗 건이 주문이 아닌 것. 이름은 자유(예: PO 2412) */
+function isSubCase(c) { var p = parentOf(c); return !!(p && p.kind !== 'voy'); }
+/* 하위 건은 자기 이름(PO 번호 등)을 앞에: 좁은 자리에서 잘려도 어느 줄인지 보이게 */
+function caseTitle(c) { var p = parentOf(c); return !p ? c.name : p.kind === 'voy' ? p.name + ' ' + c.name : c.name + ' · ' + p.name; }
 /* 희망 도착일: '' = 일정 확인 필요, 'YYYY-MM' = 그 달 중, 'YYYY-MM-DD' */
 function parseRdd(v) {
   var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v || ''); if (!m) return null;
@@ -258,8 +262,13 @@ function dueChip(it) {
   if (dd === 1) return { label: '내일' + tm + suf, cls: wait ? 'line' : 'amber' };
   return { label: fmtMD(it.due) + tm + suf, cls: 'line' };
 }
+/* 손으로 끌어 정한 순서: it.ord(그 칸 안 순번) + it.os(그 순번을 정한 칸). 칸이 바뀌면 순번은 안 씀 */
+function ordOf(it) { return it.ord != null && it.os === showSide(it) ? it.ord : null; }
 function sortItems(a) {
   return a.slice().sort(function (x, y) {
+    var ox = ordOf(x), oy = ordOf(y);
+    if (ox != null && oy != null && ox !== oy) return ox - oy;
+    if ((ox != null) !== (oy != null)) return ox != null ? -1 : 1;
     var lx = isLate(x) ? 0 : 1, ly = isLate(y) ? 0 : 1;
     if (lx !== ly) return lx - ly;
     var dx = x.due || 9e15, dy = y.due || 9e15;
@@ -272,6 +281,25 @@ function caseItems(caseId) {
   itemsOf(caseId).forEach(function (it) { var s = showSide(it); (s === 'me' ? me : s === 'wait' ? wait : done).push(it); });
   done.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
   return { me: sortItems(me), wait: sortItems(wait), done: done, meDone: done.filter(function (i) { return i.prev !== 'wait'; }), waitDone: done.filter(function (i) { return i.prev === 'wait'; }) };
+}
+/* ───────── 고정 메모: 건마다 '이름: 값' 줄 (ETA · 품번 · 담당자처럼 종류가 그때그때 다른 것). c.facts = [{id, k, v}] ───────── */
+function factsOf(c) { return Array.isArray(c && c.facts) ? c.facts.filter(function (f) { return f && f.id && ((f.k || '').trim() || (f.v || '').trim()); }) : []; }
+var FACT_DEF = ['ETA', '품번', '담당자'];
+function factLabels() {
+  var n = {}, out;
+  Object.keys(IX.cs).forEach(function (k) { factsOf(IX.cs[k]).forEach(function (f) { var kk = (f.k || '').trim(); if (kk) n[kk] = (n[kk] || 0) + 1; }); });
+  out = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || a.localeCompare(b); });
+  FACT_DEF.forEach(function (d) { if (out.indexOf(d) < 0) out.push(d); });
+  return out.slice(0, 6);
+}
+/* "ETA: 1/18" → {k:'ETA', v:'1/18'}. 써 본 이름으로 시작하면 콜론 없이도 나눔. 못 나누면 이름 없는 메모 */
+function parseFact(t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
+  var m = /^([^:：]{1,16})[:：]\s*(.*)$/.exec(t);
+  if (m && !/^\d+$/.test(m[1].trim()) && !/^\/\//.test(m[2])) return { k: m[1].trim(), v: m[2].trim() };
+  var ls = factLabels().sort(function (a, b) { return b.length - a.length; });
+  for (var i = 0; i < ls.length; i++) if (t.length > ls[i].length + 1 && t.slice(0, ls[i].length).toLowerCase() === ls[i].toLowerCase() && t.charAt(ls[i].length) === ' ') return { k: ls[i], v: t.slice(ls[i].length + 1).trim() };
+  return { k: '', v: t };
 }
 function isDim(c, ci) { return stageState(c) !== 'doing' && !ci.me.length && !ci.wait.length; }
 

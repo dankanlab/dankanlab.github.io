@@ -20,8 +20,10 @@ const S = '/home/user/dankanlab.github.io/hangcha/dev/shots/';
     console.log(w, 'new lot sub', await row.locator('.sub').innerText());
     await row.locator('.nm').click(); await p.waitForTimeout(300);
     await p.locator('.side [data-a="select"]', { hasText: '주문 보기' }).click(); await p.waitForTimeout(300);
-    await p.locator('.lr').nth(0).locator('.lds').nth(1).locator('.ds-m').selectOption('4'); await p.waitForTimeout(300);
-    console.log(w, 'after fix clash chips', await p.locator('.lr .chip.red').count(), await p.locator('.lr').nth(0).locator('.lds').nth(1).locator('.ds-m').inputValue());
+    console.log(w, 'clash chip in lot list', await p.locator('.lr .chip.red').count());
+    await p.locator('.lr').nth(0).locator('.ef[data-k="date"]').click(); await p.locator('.pop .ds-m').selectOption('4'); await p.waitForTimeout(300);   // 회차 목록의 반입 딱지를 눌러 그 자리에서 고침
+    console.log(w, 'after fix clash chips', await p.locator('.lr .chip.red').count(), await p.locator('.lr').nth(0).locator('.ef[data-k="date"]').innerText());
+    await p.keyboard.press('Escape');
     await p.locator('.side').screenshot({ path: S + 'd2-side-' + w + '.png' });
     console.log(w, 'strip', await p.locator('.strip .dt').allInnerTexts().then(a => a.slice(0, 4).map(x => x.replace(/\n/g, ' '))));
     console.log(w, 'errors', h.errors); await h.close();

@@ -8,7 +8,20 @@ function typing() {
   if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.type === 'checkbox') return false;
   return composing || Date.now() - lastKey < 20000;
 }
-var CLOCK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#56606E" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 4.5V8l2.25 1.5"></path></svg>';
+function svgIco(d, sz, sw) { return '<svg class="ico" width="' + (sz || 16) + '" height="' + (sz || 16) + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.5) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+var CLOCK = svgIco('<circle cx="8" cy="8" r="6.25"></circle><path d="M8 4.5V8l2.25 1.5"></path>');
+var ICO = {
+  plus: svgIco('<path d="M8 3.5v9M3.5 8h9"></path>', 14, 1.7),
+  minus: svgIco('<path d="M3.5 8h9"></path>', 14, 1.7),
+  x: svgIco('<path d="M4 4l8 8M12 4l-8 8"></path>', 14, 1.6),
+  more: '<svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.4"></circle><circle cx="8" cy="8" r="1.4"></circle><circle cx="13" cy="8" r="1.4"></circle></svg>',
+  note: svgIco('<path d="M10.8 2.7l2.5 2.5L6 12.5l-3.2.7.7-3.2z"></path>', 14),
+  memo: svgIco('<path d="M3 4.5h10M3 8h10M3 11.5h6"></path>', 14, 1.6),
+  sub: svgIco('<path d="M3.5 2.5v6.5h5"></path><path d="M11.5 6.5v5M9 9h5"></path>', 14, 1.6),
+  mail: svgIco('<rect x="2" y="3.5" width="12" height="9" rx="1.5"></rect><path d="M2.5 4.5L8 8.8l5.5-4.3"></path>'),
+  pmP: '<svg class="ico" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 1.5v7M1.5 5h7"></path></svg>',
+  pmM: '<svg class="ico" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1.5 5h7"></path></svg>'
+};
 var FROM = { cu: ['고객 → 우리', 'cu'], us: ['우리 → 고객', 'us'], 'in': ['내부', 'in'], memo: ['메모', 'memo'], sys: ['완료 표시', 'line'] };
 function fromChip(f, short) { var x = FROM[f] || FROM.memo; return '<span class="chip ' + x[1] + '">' + (short && f === 'cu' ? '고객' : x[0]) + '</span>'; }
 function whoChip(w) { return w === 'cu' ? '<span class="chip cu">고객</span>' : w === 'in' ? '<span class="chip in">내부</span>' : ''; }
@@ -74,18 +87,14 @@ function syncHtml() {
 function paintSync() { var el = document.getElementById('sync'); if (el) el.innerHTML = syncHtml(); }
 var LOGO = '<svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2459D9"/><circle cx="150" cy="176" r="54" fill="#fff"/><circle cx="362" cy="336" r="54" fill="#fff" opacity=".9"/><path d="M204 176 C270 176 270 336 276 336" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M244 300 L284 336 L244 372" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function headerHtml() {
-  var n = new Date(now()), ex = meta().lastExport;
+  var n = new Date(now());
   return '<header class="hd"><button class="home" data-a="home" title="처음 화면으로" aria-label="승훈스 진행사항, 처음 화면으로">' + LOGO + '<h1>승훈스 진행사항</h1></button>' +
     '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
-    '<span class="mut nw hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
-    '<div class="row sp" style="gap:10px"><span id="sync">' + syncHtml() + '</span>' +
-    '<span class="mut s14 nw hexp">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
-    '<button class="btn hx" data-a="export">내보내기</button>' +
-    '<button class="btn hx" data-a="tplEdit">단계 수정</button>' +
-    '<button class="btn hx" data-a="coNew">업체 추가</button>' +
-    '<button class="btn" data-a="caseNew">건 추가</button>' +
-    '<button class="btn pri hx" data-a="mailOpen">메일 붙이기</button>' +
-    zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
+    '<span class="hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
+    '<div class="hr"><span id="sync">' + syncHtml() + '</span>' +
+    '<button class="btn" data-a="caseNew" title="주문 · 건 추가">' + ICO.plus + '건 추가</button>' +
+    '<button class="btn pri hx" data-a="mailOpen" title="받은 메일 · 보낸 메일을 붙여서 건과 단계에 정리">' + ICO.mail + '메일 붙이기</button>' +
+    zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" title="업체 추가 · 단계 수정 · 내보내기 · 설정">더보기</button></div></header>';
 }
 function barsHtml() {
   var h = '';
@@ -96,21 +105,24 @@ function barsHtml() {
   return h;
 }
 function menuHtml() {
+  var ex = meta().lastExport;
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
-    '<button class="mob" data-a="coNew">업체 추가</button><button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
-    '<button data-a="install">앱으로 설치 (주소창 없이 열기)</button>' +
-    '<button data-a="companies">업체 관리</button>' +
+    '<hr><button class="mob" data-a="mailOpen">메일 붙이기</button>' +
+    '<button data-a="coNew">업체 추가</button>' +
+    '<button data-a="companies">업체 관리 <span class="mut">이름 · 순서 · 메일 주소</span></button>' +
+    '<button data-a="tplEdit">단계 수정 <span class="mut">단계 틀</span></button>' +
+    '<button data-a="settings">설정 <span class="mut">항공 · 해운 걸리는 날</span></button>' +
+    '<hr><button data-a="export">파일로 내보내기 <span class="mut">' + (ex ? '마지막 ' + fmtMD(ex) : '내보낸 적 없음') + '</span></button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
-    '<button data-a="export">파일로 내보내기</button>' +
-    '<button data-a="settings">설정 (항공 · 해운 걸리는 날, 메일 주소)</button>' +
-    (mode === 'google' ? '<button data-a="syncRetry">지금 드라이브와 맞추기</button><button data-a="logout">로그아웃</button>' : '') +
-    '<div class="mi"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · 문의 ' + esc(CFG.contact || '') + '<br>버전 ' + esc(CFG.build) + '</div></div>';
+    '<button data-a="install">앱으로 설치 <span class="mut">주소창 없이 열기</span></button>' +
+    (mode === 'google' ? '<hr><button data-a="syncRetry">지금 드라이브와 맞추기</button><button data-a="logout">로그아웃</button>' : '') +
+    '<hr><div class="mi"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="terms.html" target="_blank" rel="noopener">이용약관</a> · 문의 ' + esc(CFG.contact || '') + '<br>버전 ' + esc(CFG.build) + '</div></div>';
 }
 function loginHtml() {
-  var err = ui.loginErr ? '<div class="chip red" style="height:auto;padding:8px 12px;white-space:normal;border-radius:8px">' + esc(ui.loginErr) + '</div>' : '';
-  return '<div class="login"><div class="bx"><h1>승훈스 진행사항</h1>' +
+  var err = ui.loginErr ? '<div class="chip red err">' + esc(ui.loginErr) + '</div>' : '';
+  return '<div class="login"><div class="bx"><h1>' + LOGO + '승훈스 진행사항</h1>' +
     '<p class="mut">업체별 건마다 내 차례와 답 기다림을 한 화면에서 챙기는 판이야.</p>' + err +
     '<button class="btn pri" data-a="login">구글로 로그인</button>' +
     '<p class="tip">자료는 네 구글 드라이브의 숨은 앱 폴더와 이 브라우저에만 저장돼. 다른 서버로는 안 보내.</p>' +
@@ -133,7 +145,7 @@ function closeFloat() { var had = ui.menu || ui.pop; ui.menu = false; ui.pop = n
 document.addEventListener('click', function (e) {
   var t = e.target;
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
-  if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],#toast')) { closeFloat(); render(); return; } }
+  if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],[data-a="factOpen"],[data-a="newCaseOpen"],#toast')) { closeFloat(); render(); return; } }
   var wasEdit = false;
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
@@ -154,8 +166,22 @@ document.addEventListener('input', function (e) {
   if (m) setPath(m, el.type === 'checkbox' ? el.checked : el.value);
   var oi = el.getAttribute && el.getAttribute('data-i'); if (oi && ACT[oi]) ACT[oi](el, e);
 });
+/* 한글: 마지막 글자를 조합하는 중에 Enter를 치면 브라우저가 그 Enter를 '조합 확정'으로만 넘겨줘(keyCode 229).
+ * 그래서 조합이 끝나는 순간에 저장을 대신 실행함. (사파리는 순서가 반대: 조합 끝 → Enter 229) */
+var imeEnter = null, imeTimer = 0, imeFire = 0, compEndAt = 0, entAt = 0;
+function fireEnter(el, e) {
+  if (!el || !document.contains(el)) return;
+  var en = el.getAttribute('data-e'), m = el.getAttribute('data-m');
+  if (!en || !ENT[en]) return;
+  if (m) setPath(m, el.value);
+  ENT[en](el, e);
+}
 document.addEventListener('compositionstart', function () { composing = true; });
-document.addEventListener('compositionend', function () { composing = false; });
+document.addEventListener('compositionend', function (e) {
+  composing = false; compEndAt = Date.now();
+  var el = imeEnter; imeEnter = null; clearTimeout(imeTimer);
+  if (el && el === e.target) imeFire = setTimeout(function () { entAt = Date.now(); fireEnter(el); }, 0);
+});
 document.addEventListener('keydown', function (e) {
   lastKey = Date.now();
   var el = e.target;
@@ -179,10 +205,16 @@ document.addEventListener('keydown', function (e) {
     else toast(isRedo ? '다시 할 게 없어' : '되돌릴 게 없어');
     return;
   }
-  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && el.getAttribute) {
-    var en = el.getAttribute('data-e');
-    if (en && ENT[en]) { e.preventDefault(); ENT[en](el, e); }
+  var isEnter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
+  if (!isEnter) { imeEnter = null; return; }
+  if (!el.getAttribute || !el.getAttribute('data-e')) return;
+  if (e.isComposing || e.keyCode === 229) {
+    if (!e.isComposing && Date.now() - compEndAt < 120) { e.preventDefault(); compEndAt = 0; fireEnter(el, e); return; }   // 조합이 방금 끝난 뒤 온 Enter
+    imeEnter = el; clearTimeout(imeTimer); imeTimer = setTimeout(function () { imeEnter = null; }, 700); return;   // 조합이 끝나면 compositionend 에서 저장
   }
+  e.preventDefault(); clearTimeout(imeFire);   // 조합 끝 뒤에 진짜 Enter가 한 번 더 오는 브라우저: 이쪽에서 한 번만
+  if (Date.now() - entAt < 120) return;   // 조합 확정으로 이미 저장한 바로 그 Enter
+  fireEnter(el, e);
 });
 document.addEventListener('focusout', function () { if (pendingRender) setTimeout(function () { if (pendingRender && !typing()) render(); }, 50); });
 /* 고르는 단추를 눌러도 쓰던 칸의 커서가 안 빠지게 */
@@ -233,8 +265,16 @@ function applyZoom() { var z = curZoom(), d = document.documentElement; if (Stri
 function zoomCtl() {
   if (window.innerWidth <= 900) return '';
   var z = curZoom();
-  return '<span class="zm" title="화면 배율 (작게 하면 한 화면에 더 많이 보임)"><button class="btn" data-a="zoomStep" data-d="1" aria-label="작게">−</button><button class="btn zv" data-a="zoomAuto" title="자동으로 되돌리기">' + Math.round(z * 100) + '%' + (ui.zoom ? '' : ' 자동') + '</button><button class="btn" data-a="zoomStep" data-d="-1" aria-label="크게">+</button></span>';
+  return '<span class="zm" title="화면 배율 (작게 하면 한 화면에 더 많이 보임)"><button class="btn" data-a="zoomStep" data-d="1" aria-label="작게">' + ICO.minus + '</button><button class="btn zv" data-a="zoomAuto" title="자동으로 되돌리기">' + Math.round(z * 100) + '%' + (ui.zoom ? '' : ' 자동') + '</button><button class="btn" data-a="zoomStep" data-d="-1" aria-label="크게">' + ICO.plus + '</button></span>';
 }
 ACT.zoomStep = function (el) { var z = curZoom(), d = +el.getAttribute('data-d'), i = 0; ZOOMS.forEach(function (v, k) { if (Math.abs(v - z) < Math.abs(ZOOMS[i] - z)) i = k; }); i = Math.max(0, Math.min(ZOOMS.length - 1, i + d)); ui.zoom = ZOOMS[i]; saveUi(); applyZoom(); render(); };
 ACT.zoomAuto = function () { ui.zoom = 0; saveUi(); applyZoom(); render(); };
-window.addEventListener('resize', function () { applyZoom(); });
+/* 전체 판을 몇 단으로 나눌지: 넓은 화면(QHD · 4K)은 업체를 2~3단으로 나란히 놓아 한 화면에 더 많이 보이게 */
+var SIDE_W = 520, SIDE_W_WIDE = 600, COL_MIN = 1180;
+function boardCols() {
+  var w = window.innerWidth; if (w <= 1700) return 1;
+  var avail = w / curZoom() - (w >= 2200 ? SIDE_W_WIDE : SIDE_W) - 40;
+  return Math.max(1, Math.min(3, Math.floor(avail / COL_MIN)));
+}
+var lastCols = 0;
+window.addEventListener('resize', function () { applyZoom(); if (mode && ui.tab === 'board' && boardCols() !== lastCols) { if (typing()) pendingRender = true; else render(); } });
