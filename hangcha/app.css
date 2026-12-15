@@ -386,3 +386,7 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
   .mp-row>*:nth-child(n+3){grid-column:2}
 }
 @media (max-width:900px){ .wwatch,.main>.panel[style*="width:380px"]{width:auto !important} }
+.lnew{margin-top:6px;align-self:flex-start;height:34px;padding:0 12px;border:1.5px dashed #2459D9;border-radius:8px;background:#fff;color:#1C46AE;font:inherit;font-size:14px;font-weight:600;cursor:pointer;pointer-events:auto}
+.lnew:hover{background:#E8EFFD}
+.linking td.cell .lnew{pointer-events:auto}
+.linking .ln.ltgt.done .tx{color:#56606E}

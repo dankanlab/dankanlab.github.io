@@ -17,9 +17,9 @@ function lineHtml(it, where) {
   var s = showSide(it), late = isLate(it), open = ui.openItem === it.id && where === 'board';
   var chips = (s === 'wait' || isEsc(it) ? whoChip(it.who) : '') + chipHtml(dueChip(it));
   var txt = esc(itemText(it));
-  var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId && showSide(it) !== 'done' ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
+  var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
   var h = '<div class="ln' + (late ? ' late' : '') + (s === 'done' ? ' done' : '') + (open ? ' open' : '') + lkCls + '" draggable="' + (s === 'done' || TOUCH ? 'false' : 'true') + '" data-a="itemOpen" data-id="' + it.id + '">';
-  if (lkCls.indexOf('ltgt') >= 0) { var opp = (showSide(LF) === 'wait') !== (s === 'wait'); if (!opp) h = h.replace('class="ln', 'class="ln lsame'); h += '<span class="cdot' + (opp ? '' : ' sm') + '" aria-label="여기에 연결"></span>'; }
+  if (lkCls.indexOf('ltgt') >= 0) { var colOf = function (x) { var v = showSide(x); return v === 'done' ? (x.prev === 'wait' ? 'wait' : 'me') : v; }, opp = colOf(LF) !== colOf(it); if (!opp) h = h.replace('class="ln', 'class="ln lsame'); h += '<span class="cdot' + (opp ? '' : ' sm') + '" aria-label="여기에 연결"></span>'; }
   if (s === 'wait') h += CLOCK;
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
   var lc = linkColor(it);
@@ -65,6 +65,8 @@ function cellHtml(c, side, list, done) {
   var h = '<td class="cell" data-a="addOpen" data-id="' + c.id + '" data-side="' + side + '"><div class="col">';
   h += list.length || recent.length ? list.concat(recent).map(function (it) { return lineHtml(it, 'board'); }).join('') : (adding ? '' : '<span class="none">없음</span>');
   h += adding ? addBoxHtml() : '';
+  var LF = ui.linkFrom && IX.item[ui.linkFrom];
+  if (LF && LF.caseId === c.id && side !== (showSide(LF) === 'wait' ? 'wait' : 'me')) h += '<button class="lnew" data-a="linkNew" data-side="' + side + '">+ 새 ' + (side === 'wait' ? '답 기다림' : '내 차례') + ' 쓰고 바로 잇기</button>';
   return h + '</div>' + (adding ? '' : '<button class="cellplus" data-a="addOpen" data-id="' + c.id + '" data-side="' + side + '" aria-label="' + (side === 'wait' ? '답 기다리는 것 쓰기' : '내 차례 쓰기') + '" title="여기에 쓰기">+</button>') + '</td>';
 }
 function boardHtml() {
@@ -611,3 +613,14 @@ document.addEventListener('touchstart', function (e) {
 }, { passive: true });
 document.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (lpT > 0 && (Math.abs(t.clientX - lpX) > 8 || Math.abs(t.clientY - lpY) > 8)) { clearTimeout(lpT); lpT = 0; } }, { passive: true });
 document.addEventListener('touchend', function (e) { if (lpT === -1) { window.__lpAt = Date.now(); if (e.cancelable) e.preventDefault(); lpT = 0; return; } clearTimeout(lpT); lpT = 0; });
+
+/* 연결 모드에서 반대쪽 칸이 비었거나 맞는 줄이 없을 때: 그 자리에서 새로 쓰고 바로 이음 */
+ACT.linkNew = function (el, e) {
+  if (e) e.stopPropagation();
+  var src = IX.item[ui.linkFrom]; if (!src) return;
+  var side = el.getAttribute('data-side');
+  ui.linkFrom = '';
+  ui.add = { caseId: src.caseId, side: side, ref: src.id, text: '', who: '', until: '', after: '', afterText: '', noParse: false };
+  ui.focus = 'add';
+  selectCase(src.caseId, true, true);
+};
