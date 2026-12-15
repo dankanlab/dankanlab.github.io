@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":18};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":19};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -526,7 +526,7 @@ function readImport(file, cb) {
       var j = JSON.parse(fr.result), d = j && j.doc ? j.doc : j;
       if (!d || typeof d !== 'object' || !Array.isArray(d.cases) || !Array.isArray(d.companies)) throw 0;
       cb(null, normDoc(d));
-    } catch (e) { cb('항차 상황판에서 내보낸 파일이 아니야'); }
+    } catch (e) { cb('승훈스 진행사항에서 내보낸 파일이 아니야'); }
   };
   fr.onerror = function () { cb('파일을 못 읽었어'); };
   fr.readAsText(file);
@@ -588,7 +588,7 @@ function render() {
     }
   }
   var late = 0; Object.keys(IX.item).forEach(function (k) { if (isLate(IX.item[k]) && !IX.cs[IX.item[k].caseId].closed) late++; });
-  document.title = (late ? '(' + late + ') ' : '') + '항차 상황판';
+  document.title = (late ? '(' + late + ') ' : '') + '승훈스 진행사항';
   drawLinks();
 }
 function appHtml() { return !mode ? loginHtml() : headerHtml() + barsHtml() + (ui.tab === 'work' ? workHtml() : boardHtml()) + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : ''); }
@@ -604,9 +604,10 @@ function syncHtml() {
   return '<button class="sync ' + cls + '" data-a="menu" title="' + esc(SY.msg || auth.email || '') + '"><i></i>' + tx + '</button>';
 }
 function paintSync() { var el = document.getElementById('sync'); if (el) el.innerHTML = syncHtml(); }
+var LOGO = '<svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2459D9"/><circle cx="150" cy="176" r="54" fill="#fff"/><circle cx="362" cy="336" r="54" fill="#fff" opacity=".9"/><path d="M204 176 C270 176 270 336 276 336" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M244 300 L284 336 L244 372" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function headerHtml() {
   var n = new Date(now()), ex = meta().lastExport;
-  return '<header class="hd"><h1>항차 상황판</h1>' +
+  return '<header class="hd"><button class="home" data-a="home" title="처음 화면으로" aria-label="승훈스 진행사항, 처음 화면으로">' + LOGO + '<h1>승훈스 진행사항</h1></button>' +
     '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
     '<span class="mut nw hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
     '<div class="row sp" style="gap:10px"><span id="sync">' + syncHtml() + '</span>' +
@@ -640,7 +641,7 @@ function menuHtml() {
 }
 function loginHtml() {
   var err = ui.loginErr ? '<div class="chip red" style="height:auto;padding:8px 12px;white-space:normal;border-radius:8px">' + esc(ui.loginErr) + '</div>' : '';
-  return '<div class="login"><div class="bx"><h1>항차 상황판</h1>' +
+  return '<div class="login"><div class="bx"><h1>승훈스 진행사항</h1>' +
     '<p class="mut">업체별 건마다 내 차례와 답 기다림을 한 화면에서 챙기는 판이야.</p>' + err +
     '<button class="btn pri" data-a="login">구글로 로그인</button>' +
     '<p class="tip">자료는 네 구글 드라이브의 숨은 앱 폴더와 이 브라우저에만 저장돼. 다른 서버로는 안 보내.</p>' +
@@ -741,6 +742,13 @@ ACT.install = function () {
   if (bip) { var e = bip; bip = null; e.prompt(); return; }
   var ua = navigator.userAgent;
   toast(/SamsungBrowser/i.test(ua) ? '아래 ≡ 메뉴 → 현재 페이지 추가 → 홈 화면' : /iPhone|iPad/i.test(ua) ? 'Safari 아래 공유 버튼(□↑) → 홈 화면에 추가' : /Android/i.test(ua) ? '크롬 오른쪽 위 ⋮ → 홈 화면에 추가 → 설치' : '크롬: 오른쪽 위 ⋮ → 전송, 저장, 공유 → 페이지를 앱으로 설치. 엣지: … → 앱 → 이 사이트를 앱으로 설치'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { document.getElementById('toast').innerHTML = ''; }, 12000);
+};
+
+/* 이름(로고)을 누르면 처음 화면: 전체 판, 고른 건·펼친 칸·연결 모드·쓰기 칸 모두 닫음 */
+ACT.home = function () {
+  closeFloat(); ui.tab = 'board'; ui.sel = ''; ui.openItem = ''; ui.drawer = false; ui.add = null; ui.linkFrom = ''; ui.modal = null; ui.sideTab = 'items';
+  saveUi(); render();
+  var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = 0; window.scrollTo(0, 0);
 };
 
 /* ───────── 전체 판 (처음 E안) ───────── */
@@ -1900,7 +1908,7 @@ function init() {
     saveAuth();
     if (silent && auth.sub && mode === 'google') { loadLocal(); render(); finishLogin(false).catch(function () { syncNow(); }); }
     else {
-      document.getElementById('app').innerHTML = '<div class="login"><div class="bx"><h1>항차 상황판</h1><p class="mut">로그인 확인 중…</p></div></div>';
+      document.getElementById('app').innerHTML = '<div class="login"><div class="bx"><h1>승훈스 진행사항</h1><p class="mut">로그인 확인 중…</p></div></div>';
       finishLogin(true).catch(function () { auth.token = ''; saveAuth(); ui.loginErr = '구글 계정을 확인하지 못했어. 인터넷을 확인하고 다시 눌러줘.'; if (mode !== 'google') mode = lsGet('hc_mode', ''); loadLocal(); render(); });
     }
   } else {
@@ -1932,6 +1940,10 @@ function init() {
     var d = document.createElement('div'); d.id = 'upd'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
     d.innerHTML = '<div class="bx"><strong>새 버전이 나왔어</strong><span>업데이트해야 계속 쓸 수 있어. 써 둔 건 그대로 남아.</span><button class="btn pri" type="button">업데이트</button><span class="mut s14">지금 ' + CFG.build + ' → 새 ' + b + '</span></div>';
     document.body.appendChild(d);
+    // 뒤 화면은 클릭·키보드·포커스 모두 잠금 (업데이트 말고는 아무것도 못 함)
+    var app = document.getElementById('app'); try { persist(); } catch (e) {} if (app) { app.setAttribute('inert', ''); app.setAttribute('aria-hidden', 'true'); }
+    window.__hcLocked = true;
+    document.addEventListener('keydown', function (e) { if (!d.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); btn.focus(); } }, true);
     var btn = d.querySelector('button'); btn.focus();
     btn.onclick = function () { btn.disabled = true; btn.textContent = '여는 중…'; try { persist(); } catch (e) {} setTimeout(function () { location.replace(location.pathname + '?v=' + b); }, 300); };
   }

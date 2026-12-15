@@ -253,7 +253,7 @@ function readImport(file, cb) {
       var j = JSON.parse(fr.result), d = j && j.doc ? j.doc : j;
       if (!d || typeof d !== 'object' || !Array.isArray(d.cases) || !Array.isArray(d.companies)) throw 0;
       cb(null, normDoc(d));
-    } catch (e) { cb('항차 상황판에서 내보낸 파일이 아니야'); }
+    } catch (e) { cb('승훈스 진행사항에서 내보낸 파일이 아니야'); }
   };
   fr.onerror = function () { cb('파일을 못 읽었어'); };
   fr.readAsText(file);
