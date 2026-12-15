@@ -864,3 +864,18 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .bd .ln{flex-wrap:wrap;justify-content:flex-end}
 .bd .ln .tx{min-width:150px}
 .bd .ln .tedit{min-width:150px}
+
+/* ═════════ 빌드 39: 내가 중심 — 가운데 '내 차례' 칸이 판의 기둥. 머리는 색 띠 없이 흰 바탕 + 진한 글자 ═════════ */
+.bd thead th.c-cu,.bd thead th.c-me,.bd thead th.c-in{height:40px;background:var(--surface);color:var(--t1);box-shadow:inset 0 -2px 0 var(--co-bg);font-size:var(--fs-md);font-weight:700}
+.bd thead th.c-cu{text-align:right;color:var(--t2)}
+.bd thead th.c-in{color:var(--t2)}
+.bd thead th.c-me{text-align:center;font-size:var(--fs-lg);font-weight:800;width:40%}
+.bd thead th .hl{display:inline-flex;align-items:center;gap:6px}
+.bd thead th .harr{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bd tbody td.cell.c-cu,.bd tbody td.cell.c-in{background:#F3F4F6}
+.bd thead th.c-me,.bd tbody td.cell.c-me{background:var(--surface);border-left:2px solid var(--co-bg);border-right:2px solid var(--co-bg)}
+.bd tbody td.cell.c-in,.bd thead th.c-in{border-left:0}
+/* 맨 아래 줄을 쓸 때도 화면 가운데쯤 올려 놓고 쓸 수 있게: 판 끝에 반 화면 빈 공간 */
+.bscroll::after{content:"";display:block;height:50vh}
+@media (max-width:900px){.bd tbody td.cell.c-cu,.bd tbody td.cell.c-in{background:transparent}
+  .bd td.cell.c-cu::before{content:"고객 회신 대기"}.bd td.cell.c-in::before{content:"내부 회신 대기"}}

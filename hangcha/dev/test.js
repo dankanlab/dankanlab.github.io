@@ -32,8 +32,7 @@ T['두 기기에서 따로 고친 것이 합쳐짐'] = async () => {
   const b = await H.open({ login: true, google: a.G, server: a.srv, browser: a.browser });
   await b.page.waitForSelector('.bd tbody tr');
   await addItem(a.page, 'tr.sel', 'me', 'A에서 쓴 것');
-  await b.page.click('tr[data-a="select"]');
-  await addItem(b.page, 'tr.sel', 'wait', 'B에서 쓴 것');
+  await addItem(b.page, '.bd tbody tr[data-id]', 'wait', 'B에서 쓴 것');
   await settle(a.page, 3000);
   await a.page.click('.hd [data-a="menu"]:last-child'); await a.page.click('[data-a="syncRetry"]'); await settle(a.page, 1500);
   await b.page.click('.hd [data-a="menu"]:last-child'); await b.page.click('[data-a="syncRetry"]'); await settle(b.page, 1500);
@@ -322,7 +321,7 @@ T['건끼리 끌어서 순서를 바꾸고, 건 · 안건에 번호가 붙고, �
   assert.equal(await p.locator('html.dragging').count(), 1); assert.equal(await p.locator('tr.cbefore').count(), 1); assert.equal(await p.locator('#dlabel').innerText(), '여기로 이동');
   await p.mouse.up(); await p.waitForTimeout(200);
   assert.deepEqual(await names(), ['1 전원 장치 고장', '2 유상 부품 PO 3건']);
-  assert.equal(await p.locator('.bd thead th').count(), 4);                       // 건 · 고객 답 기다림 · 내 차례 · 내부 답 기다림
+  assert.equal(await p.locator('.bd thead th').count(), 4);                       // 건 · 고객 회신 대기 · 내 차례 · 내부 회신 대기
   const nums = await p.locator('tr[data-id="t1"] td[data-side="me"] .ln:not(.done) .ino').allInnerTexts();
   assert.deepEqual(nums, nums.map((_, i) => String(i + 1)));
   assert.equal(await p.locator('tr[data-id="t1l1"] .cno').innerText(), '1-1');
@@ -388,7 +387,7 @@ T['내 차례의 "→ 답 대기": 그 일은 끝으로, 답 기다림에 화살
 
 T['고른 줄은 빈 자리(칸 빈 곳 · 줄 밖)를 누르면 풀림'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, n = () => p.locator('tr.sel').count();
-  const pick = async () => { await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100); assert.equal(await n(), 1); };
+  const pick = async () => { await p.locator('tr[data-id="b2"] .nm').first().click(); await p.keyboard.press('Escape'); await p.waitForTimeout(100); assert.equal(await n(), 1); };
   await pick();   // 같은 줄의 칸 빈 곳 → 풀림 (입력 상자 안 뜸)
   const cell = p.locator('tr[data-id="b2"] td.c-in'); await cell.scrollIntoViewIfNeeded(); const bx = await cell.boundingBox();
   await p.mouse.click(bx.x + bx.width - 4, bx.y + bx.height - 4); await p.waitForTimeout(100);
@@ -397,11 +396,18 @@ T['고른 줄은 빈 자리(칸 빈 곳 · 줄 밖)를 누르면 풀림'] = asyn
   await p.locator('.coaddrow').scrollIntoViewIfNeeded(); const sc = await p.locator('.bscroll').boundingBox(), cr = await p.locator('.coaddrow').boundingBox();
   await p.mouse.click(Math.min(sc.x + sc.width - 10, cr.x + cr.width + 200), cr.y + cr.height / 2); await p.waitForTimeout(100);
   assert.equal(await n(), 0);
-  await pick();   // 다른 줄의 빈 곳 → 그 줄로 바뀜
+  await pick();   // 다른 줄의 칸 빈 곳 → 그 줄로 옮겨 가지 않고 풀리기만
   await p.locator('tr[data-id="t2"] td[data-side="me"]').scrollIntoViewIfNeeded(); const o = await p.locator('tr[data-id="t2"] td[data-side="me"]').boundingBox();
   await p.mouse.click(o.x + o.width - 4, o.y + o.height - 4); await p.waitForTimeout(100);
-  assert.equal(await p.locator('tr.sel[data-id="t2"]').count(), 1);
-  await p.locator('tr[data-id="t2"] td[data-side="me"] .qline').click(); assert.equal(await n(), 1);   // 입력줄을 눌러도 안 풀림
+  assert.equal(await n(), 0);
+  await pick();   // 다른 줄의 건 칸 빈 곳 → 풀리기만
+  const cc = await p.locator('tr[data-id="t2"] td').first().boundingBox();
+  await p.mouse.click(cc.x + cc.width - 6, cc.y + cc.height - 6); await p.waitForTimeout(100);
+  assert.equal(await n(), 0);
+  await pick();   // 맨 위 머리줄 빈 곳 → 풀림
+  const hd = await p.locator('.hd').boundingBox(); await p.mouse.click(hd.x + hd.width * 0.45, hd.y + hd.height / 2); await p.waitForTimeout(100);
+  if (!(await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('[data-a],button,input'), [hd.x + hd.width * 0.45, hd.y + hd.height / 2]))) assert.equal(await n(), 0);
+  await pick(); await p.locator('tr[data-id="b2"] td[data-side="me"] .qline').click(); assert.equal(await n(), 1);   // 입력줄을 눌러도 안 풀림
   assert.deepEqual(h.errors, []); await h.close();
 };
 T['줄을 눌러 고칠 때 긴 글도 줄바꿈돼 전부 보이고, Enter로 저장 (줄바꿈은 안 들어감)'] = async () => {
@@ -422,12 +428,11 @@ T['줄을 눌러 고칠 때 긴 글도 줄바꿈돼 전부 보이고, Enter로 �
 };
 T['건 줄: 올리면 ✕로 바로 지우고 Ctrl+Z로 살림, 고른 줄은 다시 누르거나 Esc로 풀림'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
-  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);
+  await p.locator('tr[data-id="b2"] .nm').first().click(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);   // 이름 누르면 고름 (Esc 한 번 = 고치기만 끝)
   assert.equal(await p.locator('tr.sel[data-id="b2"]').count(), 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   assert.equal(await p.locator('tr.sel').count(), 0);
-  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);
-  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);
+  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);   // 줄 빈 자리는 고르지 않음
   assert.equal(await p.locator('tr.sel').count(), 0);
   await p.locator('tr[data-id="b2"]').hover(); await p.locator('tr[data-id="b2"] .cdel').click(); await p.waitForTimeout(150);
   assert.equal(await p.locator('.ov').count(), 0);
@@ -466,7 +471,7 @@ const docOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem(Object.key
 T['3칸: 칸 머리가 고객 답 · 내 차례 · 내부 답이고, 쓴 칸대로 누구 답인지 정해지며, 오른쪽 창은 없음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]';
   const th = await txts(p, '.bd thead th');
-  assert.match(th[1], /고객 답 기다림/); assert.match(th[2], /내 차례/); assert.match(th[3], /내부 답 기다림/);
+  assert.match(th[1], /고객 회신 대기/); assert.match(th[2], /내 차례/); assert.match(th[3], /내부 회신 대기/);
   assert.equal(await p.locator('.side, .sback').count(), 0);
   assert.equal(await p.locator(row + ' td.c-in .ln:not(.done)', { hasText: '납품예정일 확인' }).count(), 1);   // 내부 답은 내부 칸에만
   assert.equal(await p.locator(row + ' td.c-cu .ln', { hasText: '납품예정일 확인' }).count(), 0);

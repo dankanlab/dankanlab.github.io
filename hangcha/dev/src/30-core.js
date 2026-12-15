@@ -157,7 +157,8 @@ document.addEventListener('click', function (e) {
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
-  if (!el) { if (ui.sel && t.closest('.bpanel') && !t.closest('input,textarea,select,a,button,label')) clearSel(); return; }   // 전체 판 빈 자리 → 고른 줄 풀기
+  if (!el) { if (blankHit(t)) clearSel(); return; }   // 빈 자리(판 안·밖 어디든) → 고른 줄 풀기
+  if (el.tagName === 'TR' && el.getAttribute('data-a') === 'select') { if (blankHit(t, true)) clearSel(); return; }   // 줄의 빈 자리는 고르지 않고 풀기만 (고르기는 이름을 눌러서)
   var fn = ACT[el.getAttribute('data-a')];
   if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
   if (wasEdit && document.querySelector('.tedit')) render();
@@ -243,6 +244,8 @@ ACT.doLogout = function () { ui.modal = null; logout(); };
 ACT.syncRetry = function () { closeFloat(); backoff = 0; auth.fail = auth.fail === 'scope' ? auth.fail : ''; if (SY.state === 'noapi' || SY.state === 'err') SY.state = 'wait'; lsSet('hc_silent_at', 0); syncNow(); render(); };
 ACT.closeModal = function () { ui.modal = null; render(); };
 ACT.ovClick = function (el, e) { if (e.target === el && ui.modal && ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } };
+/* 빈 자리 = 단추·입력칸·글자 줄이 아닌 곳. 전체 판일 때만 (건 작업판은 고른 건을 보는 화면이라 안 풂) */
+function blankHit(t, inRow) { return !!(ui.sel && ui.tab === 'board' && !ui.modal && !t.closest('input,textarea,select,a,button,label,.menu,.pop,.modal,#toast,#upd') && (inRow || !t.closest('[data-a]'))); }
 function clearSel() { ui.sel = ''; ui.openItem = ''; ui.drawer = false; ui.add = null; saveUi(); render(); }
 ACT.select = function (el) { var id = el.getAttribute('data-id'); if (ui.sel === id && !ui.editCase) { clearSel(); return; } selectCase(id); };
 function selectCase(id, keepItem, noDrawer) {

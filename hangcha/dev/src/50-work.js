@@ -7,9 +7,9 @@ function allOpen() {
 function watchBox(x) {
   var it = x.it, s = showSide(it), wait = s === 'wait';
   var when = it.due ? dueLabel(it.due, it.day) : '날짜 없음';
-  var turn = isEsc(it) ? '내 차례로 넘어옴' : wait ? (whoOf(it) === 'in' ? '내부 답 기다림' : '고객 답 기다림') : '내 차례';
+  var turn = isEsc(it) ? '내 차례로 넘어옴' : wait ? (whoOf(it) === 'in' ? '내부 회신 대기' : '고객 회신 대기') : '내 차례';
   return '<div class="box' + (isLate(it) ? ' late' : '') + '" data-a="itemOpen" data-id="' + it.id + '" title="' + esc(x.co.name + ' ' + caseTitle(x.c) + ' · ' + itemText(it)) + '">' +
-    (wait ? CLOCK : '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '" aria-label="끝으로 표시">') +
+    (wait ? '' : '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '" aria-label="끝으로 표시">') +
     '<span class="bb"><span class="b1">' + esc(itemText(it)) + '</span><span class="b2">' + esc(x.co.name + ' ' + caseTitle(x.c) + ' · ' + when + ' · ' + turn) + '</span></span>' + chipHtml(dueChip(it)) + '</div>';
 }
 /* 챙길 것: 작업판 오른쪽, 그리고 전체 판에서 건을 안 골랐을 때 오른쪽 칸 */

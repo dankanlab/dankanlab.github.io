@@ -236,7 +236,7 @@ function splitQty(total, n) {
 function isEsc(it) { return it.side === 'wait' && it.due && now() > it.due; }          // 기다리던 답이 기한을 넘김 → 내 차례로 넘어옴
 function isLate(it) { return it.side !== 'done' && it.due && now() > it.due; }
 function showSide(it) { return it.side === 'done' ? 'done' : (it.side === 'me' || isEsc(it)) ? 'me' : 'wait'; }
-/* 칸: 'me'(내 차례) | 'cu'(고객 답 기다림) | 'in'(내부 답 기다림).
+/* 칸: 'me'(내 차례) | 'cu'(고객 회신 대기) | 'in'(내부 회신 대기).
  * 누구 답인지 안 정한 옛 줄(it.who 빔)은 글을 보고 어림함: '내부'나 직함이 있으면 내부, 아니면 고객. 줄의 고객 / 내부 단추로 확정 */
 function guessWho(it) { return /내부|차장|부장|과장|대리(?!점)|팀장|주임|상무|전무|실장|본부장/.test(it.text || '') ? 'in' : 'cu'; }
 function whoOf(it) { return it.who === 'in' || it.who === 'cu' ? it.who : guessWho(it); }
