@@ -513,24 +513,29 @@ function drawLinks() {
   var box = document.querySelector('[data-sc="board"]'); if (!box) return;
   var svg = box.querySelector('svg.links');
   if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'links'); svg.setAttribute('aria-hidden', 'true'); box.appendChild(svg); }
+  // 이어진 선은 항상 그림. 마우스를 올렸거나 펼친(또는 연결 중인) 묶음만 진하게
   var gid = hoverGroup || (ui.linkFrom && IX.item[ui.linkFrom] ? (linkRoot(IX.item[ui.linkFrom]) || IX.item[ui.linkFrom]).id : '') || (ui.openItem && IX.item[ui.openItem] && linkRoot(IX.item[ui.openItem]) ? linkRoot(IX.item[ui.openItem]).id : '');
-  var root = gid && IX.item[gid]; svg.innerHTML = '';
+  svg.innerHTML = '';
   [].forEach.call(box.querySelectorAll('.ln.hl'), function (x) { x.classList.remove('hl'); });
-  if (!root || !IX.kids[root.id]) return;
   var B = box.getBoundingClientRect(), ox = box.scrollLeft - B.left, oy = box.scrollTop - B.top;
   svg.setAttribute('width', box.scrollWidth); svg.setAttribute('height', box.scrollHeight);
-  var pEl = box.querySelector('.ln[data-id="' + root.id + '"]'); if (!pEl) return;
-  var col = linkColor(root), P = pEl.getBoundingClientRect(), html = '';
-  pEl.classList.add('hl');
-  IX.kids[root.id].forEach(function (k) {
-    var cEl = box.querySelector('.ln[data-id="' + k + '"]'); if (!cEl) return; cEl.classList.add('hl');
-    var C = cEl.getBoundingClientRect(), sameCol = Math.abs(C.left - P.left) < 4;
-    var x1, y1 = P.top + P.height / 2 + oy, x2, y2 = C.top + C.height / 2 + oy, d;
-    if (sameCol) { x1 = P.left + ox + 2; x2 = C.left + ox + 2; var bx = x1 - 14; d = 'M' + x1 + ' ' + y1 + ' C' + bx + ' ' + y1 + ' ' + bx + ' ' + y2 + ' ' + x2 + ' ' + y2; }
-    else { var lr = C.left > P.left; x1 = (lr ? P.right : P.left) + ox; x2 = (lr ? C.left : C.right) + ox; var m = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2; }
-    html += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" opacity=".75"/><circle cx="' + x1 + '" cy="' + y1 + '" r="3.5" fill="' + col + '"/><circle cx="' + x2 + '" cy="' + y2 + '" r="3.5" fill="' + col + '"/>';
+  var lo = '', hi = '';
+  Object.keys(IX.kids).forEach(function (rid) {
+    var root = IX.item[rid]; if (!root || root.del) return;
+    var pEl = box.querySelector('.ln[data-id="' + rid + '"]'); if (!pEl) return;
+    var on = rid === gid, col = linkColor(root), P = pEl.getBoundingClientRect(), html = '';
+    if (on) pEl.classList.add('hl');
+    IX.kids[rid].forEach(function (k) {
+      var cEl = box.querySelector('.ln[data-id="' + k + '"]'); if (!cEl) return; if (on) cEl.classList.add('hl');
+      var C = cEl.getBoundingClientRect(), sameCol = Math.abs(C.left - P.left) < 4;
+      var x1, y1 = P.top + P.height / 2 + oy, x2, y2 = C.top + C.height / 2 + oy, d;
+      if (sameCol) { x1 = P.left + ox + 2; x2 = C.left + ox + 2; var bx = x1 - 14; d = 'M' + x1 + ' ' + y1 + ' C' + bx + ' ' + y1 + ' ' + bx + ' ' + y2 + ' ' + x2 + ' ' + y2; }
+      else { var lr = C.left > P.left; x1 = (lr ? P.right : P.left) + ox; x2 = (lr ? C.left : C.right) + ox; var m = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2; }
+      html += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (on ? 2.5 : 1.6) + '" stroke-linecap="round" opacity="' + (on ? .9 : .45) + '"/><circle cx="' + x1 + '" cy="' + y1 + '" r="' + (on ? 3.5 : 2.5) + '" fill="' + col + '"/><circle cx="' + x2 + '" cy="' + y2 + '" r="' + (on ? 3.5 : 2.5) + '" fill="' + col + '"/>';
+    });
+    if (on) hi += html; else lo += html;
   });
-  svg.innerHTML = html;
+  svg.innerHTML = lo + hi;
 }
 document.addEventListener('mouseover', function (e) {
   var ln = e.target.closest && e.target.closest('[data-sc="board"] .ln'); var it = ln && IX.item[ln.getAttribute('data-id')];

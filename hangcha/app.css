@@ -390,3 +390,6 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .lnew:hover{background:#E8EFFD}
 .linking td.cell .lnew{pointer-events:auto}
 .linking .ln.ltgt.done .tx{color:#56606E}
+/* 칸이 좁으면 딱지(고객·기한)가 글자를 다 먹지 않게 다음 줄로 내림 */
+.bd .ln{flex-wrap:wrap;row-gap:2px}
+.bd .ln .tx{flex:1 1 55%;min-width:55%}
