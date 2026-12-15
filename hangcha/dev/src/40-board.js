@@ -70,7 +70,6 @@ function lineHtml(it, where) {
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
   var lc = linkColor(it);
   if (s === 'me') { var wk = (IX.kids[it.id] || []).filter(function (k) { return IX.item[k] && showSide(IX.item[k]) === 'wait'; }).length; if (wk) chips = '<span class="chip line">답 기다리는 중 ' + wk + '</span>' + chips; }
-  if (lc) h += '<i class="lk" style="background:' + lc + '" title="이어진 안건이 있어"></i>';
   h += '<span class="tx" title="' + txt + '">' + txt + '</span>' + chips;
   if (s !== 'done') {
     h += '<span class="qa">';

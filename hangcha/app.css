@@ -396,9 +396,12 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 /* 흐름에서 지난 줄(뒤에 다음 줄이 있는 줄)은 흐리게, 그 흐름에 올리거나 펼치면 다시 진하게 */
 
 /* 흐름마다(첫 줄 기준) 연한 바탕 + 왼쪽 색 띠 */
-.ln.inch{background:transparent;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lc) 70%,#fff)}
+.ln.inch{background:transparent;box-shadow:none}
+.ln.inch::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:color-mix(in srgb,var(--lc) 55%,#fff)}
+.ln.inch.t3:not(.done)::before{background:var(--lc)}
+.ln.inch.done::before{opacity:.5}
 /* 흐름 색은 한 가지 연한 색으로 같게. 지금 차례(흐름 맨 끝의 안 끝난 줄)만 테두리를 진하게 */
-.ln.inch.t3:not(.done){box-shadow:inset 3px 0 0 var(--lc)}
+
 .ln.inch.late{background:#FDECEA}
 .ln.inch.open,.ln.inch.lsrc{box-shadow:inset 0 0 0 2px #2459D9}
 .home{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 6px;margin-left:-6px;border-radius:8px;cursor:pointer;color:inherit;font:inherit}
