@@ -114,23 +114,6 @@ T['로그인 없이 쓰던 자료는 로그인할 때 합칠지 물음'] = async
   assert.equal(h.remote().cases.length, 11);
   await h.close();
 };
-T['기다리던 답이 시간을 넘기면 내 차례로 넘어오고 제목에 숫자가 붙음'] = async () => {
-  const h = await H.open({ mode: 'local', seed: 'empty', now: NOW });
-  await addCase(h.page, 'Acme', '1항차');
-  await h.page.locator('tr.sel td.c-cu .qline').click(); await h.page.keyboard.type('도면 승인'); await h.page.keyboard.press('Enter');
-  await h.page.locator('td.c-cu .ln').click({ position: { x: 2, y: 2 } });
-  assert.equal(await h.page.locator('td.c-cu .card').count(), 1);   // 자세히 카드는 줄 바로 밑에 열림 (오른쪽 창 없음)
-  for (const [k, v] of [['who', 'cu'], ['until', '1h'], ['after', 'call']]) await h.page.click('[data-a="itPick"][data-k="' + k + '"][data-v="' + v + '"]');
-  await h.page.keyboard.press('Escape'); await h.page.locator('h1').first().click();
-  assert.equal(await h.page.locator('td.c-cu .ln').count(), 1);
-  await h.page.clock.fastForward('01:02:00'); await h.page.waitForTimeout(200);
-  const me = await h.page.locator('td[data-side="me"] .ln.late').innerText();
-  assert.ok(/전화하기 · 도면 승인 답 없음/.test(me) && /2분 지남/.test(me), me);
-  assert.equal(await h.page.title(), '(1) 승훈스 진행사항');
-  await h.page.locator('td[data-side="me"] .ln.late').hover(); await h.page.click('td[data-side="me"] .ln.late [data-a="itRetry"]');
-  assert.ok(/16:52까지/.test(await h.page.locator('td.c-cu .ln').innerText()));
-  await h.close();
-};
 T['내보낸 파일을 다른 브라우저에서 가져오면 그대로 보임'] = async () => {
   const h = await H.open({ seed: 'demo', now: NOW });
   const [dl] = await Promise.all([h.page.waitForEvent('download'), (async () => { await h.page.click('.hd [data-a="menu"]'); await h.page.click('.menu [data-a="export"]'); })()]);
@@ -540,14 +523,14 @@ T['단계 · 노트는 건 줄에서 바로: 단계 단추로 단계를 정하�
   assert.match(await p.locator('.pop textarea').first().inputValue(), /납기 당겨/);
   assert.deepEqual(h.errors, []); await h.close();
 };
-T['챙길 것 띠: 누르면 목록이 펴지고, 줄을 누르면 그 줄 밑에 자세히 칸이 열림'] = async () => {
+T['챙길 것 띠: 누르면 목록이 펴지고, 줄을 누르면 그 줄로 가서 반짝 (펼쳐지는 상자 없음)'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
   const chip = p.locator('.wchip').first(); assert.equal(await chip.count(), 1);
   await chip.click(); await p.waitForTimeout(100);
   const box = p.locator('.wopen .box, .wopen .wcase').first(); assert.equal(await box.count(), 1);
   const isItem = await p.locator('.wopen .box').count() > 0;
   await box.click(); await p.waitForTimeout(200);
-  if (isItem) assert.equal(await p.locator('.bd .ln + .card, .bd .card').count(), 1);
+  if (isItem) { assert.equal(await p.locator('.bd .ln.flash').count(), 1); assert.equal(await p.locator('.bd .card').count(), 0); }
   else assert.equal(await p.locator('.bd tr.sel').count(), 1);
   assert.equal(await p.locator('.side').count(), 0);
   assert.deepEqual(h.errors, []); await h.close();
@@ -599,6 +582,57 @@ T['업체 머리줄: 올리면 붉은 ✕, 누르면 업체째 지워지고 Ctrl
   assert.equal(await p.locator('.ov').count(), 0); assert.equal(await p.locator('.coname').count(), n0 - 1);
   await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
   assert.equal(await p.locator('.coname').count(), n0); assert.equal(await p.locator('.bd tbody tr[data-a="select"]').count(), r0); assert.equal(await p.locator('.bd .ln').count(), l0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['업체 메모: 업체 줄 메모 단추 → 작은 창, 치는 즉시 저장, Esc · ✕로 닫힘, 적은 게 있으면 점'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  await p.locator('tr.cohr .comemo').first().click(); assert.equal(await p.locator('.cmpop').count(), 1);
+  await p.keyboard.type('담당 바뀜: 1월부터'); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  assert.equal(await p.locator('.cmpop').count(), 0); assert.equal(await p.locator('tr.cohr .comemo.has .nd').count(), 1);
+  await p.reload(); await p.waitForSelector('.bd');
+  await p.locator('tr.cohr .comemo').first().click(); assert.equal(await p.locator('.cmtx').inputValue(), '담당 바뀜: 1월부터');
+  await p.locator('.cmpop [data-a="popClose"]').click(); assert.equal(await p.locator('.cmpop').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['+로 만든 새 건: 이름을 안 고치고 다른 곳을 누르면 "새 주문"으로 그대로 확정되고 칸이 닫힘'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  await p.locator('tr.cohr .coadd').first().click(); assert.equal(await p.locator('.cedit').count(), 1);
+  await p.locator('td.c-me .qline').nth(2).click(); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.cedit').count(), 0);
+  await p.locator('tr.cohr .coadd').first().click(); await p.keyboard.type('PO 77');
+  const bx = await p.locator('tr.cogap').first().boundingBox(); await p.mouse.click(bx.x + 600, bx.y + 6); await p.waitForTimeout(150);   // 빈 곳
+  assert.equal(await p.locator('.cedit').count(), 0); assert.equal(await p.locator('.bd .nm', { hasText: 'PO 77' }).count(), 1);
+  await p.click('.bd thead .coplus'); await p.keyboard.type('업체 Q'); await p.mouse.click(bx.x + 600, bx.y + 6); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.coname', { hasText: '업체 Q' }).count(), 1);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['어느 입력칸이든 쓰다가 다른 곳을 누르면 저장, Esc는 취소'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const q = p.locator('tr[data-id="t2"] td[data-side="me"] .qline');
+  await q.click(); await p.keyboard.type('밖을 눌러 저장'); 
+  const bx = await p.locator('tr.cogap').first().boundingBox(); await p.mouse.click(bx.x + 600, bx.y + 6); await p.waitForTimeout(200);
+  assert.equal(await p.locator('.bd .ln', { hasText: '밖을 눌러 저장' }).count(), 1);
+  // 다른 줄 입력칸을 눌러도 저장되고, 커서는 새로 누른 칸에
+  await q.click(); await p.keyboard.type('옆 칸 눌러 저장'); await p.locator('tr[data-id="t2"] td.c-in .qline').click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator('.bd .ln', { hasText: '옆 칸 눌러 저장' }).count(), 1);
+  assert.equal(await p.evaluate(() => document.activeElement.getAttribute('data-fk')), await p.locator('tr[data-id="t2"] td.c-in .qline').getAttribute('data-fk'));
+  // 줄 고치기: 밖을 누르면 저장, Esc는 취소
+  const ln = p.locator('.bd .ln', { hasText: '밖을 눌러 저장' }); await ln.locator('.tx').click(); await p.keyboard.press('End'); await p.keyboard.type(' 더');
+  await p.mouse.click(bx.x + 600, bx.y + 6); await p.waitForTimeout(200);
+  assert.equal(await p.locator('.bd .ln', { hasText: '밖을 눌러 저장 더' }).count(), 1);
+  await p.locator('.bd .ln', { hasText: '밖을 눌러 저장 더' }).locator('.tx').click(); await p.keyboard.press('End'); await p.keyboard.type(' 취소'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.bd .ln', { hasText: '취소' }).count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['줄을 눌러도 펼쳐지는 상자는 없고 그 자리 글 고치기만 됨 (⋯ 단추 없음)'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const ln = p.locator('td.c-in .ln').first(); await ln.click({ position: { x: 4, y: 4 } }); await p.waitForTimeout(100);
+  assert.equal(await p.locator('.card').count(), 0); assert.equal(await p.locator('textarea.tedit').count(), 1);
+  await p.keyboard.press('Escape'); await ln.hover(); assert.equal(await p.locator('[data-a="itemMore"]').count(), 0);
   assert.deepEqual(h.errors, []); await h.close();
 };
 

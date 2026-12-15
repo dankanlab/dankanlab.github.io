@@ -19,10 +19,10 @@ function pMatch(p, q) { q = q.replace(/\s+/g, '').toLowerCase(); return !q || (p
 function pwHtml(it) {
   if (!isWaitLine(it)) return '';
   var p = personOf(it), h = howName(it.how), done = showSide(it) === 'done';
-  if (done && !p && !h) return '';
+  if (!p && !h) return '';
   return '<span class="pw">' +
-    (h ? '<button type="button" class="how on" data-a="howPick" data-id="' + it.id + '" title="회신 방식 바꾸기">' + h + '</button>' : done ? '' : '<button type="button" class="how" data-a="howPick" data-id="' + it.id + '" title="회신 방식: 메일 · 품의 · 전화 · 회의">+ 방식</button>') +
-    (p ? '<button type="button" class="who on" data-a="pPick" data-id="' + it.id + '" title="담당자 바꾸기">' + esc(personLabel(p)) + '</button>' : done ? '' : '<button type="button" class="who" data-a="pPick" data-id="' + it.id + '" title="누구 회신을 기다리는지">+ 담당자</button>') +
+    (h ? '<button type="button" class="how on" data-a="howPick" data-id="' + it.id + '" title="회신 방식 바꾸기">' + h + '</button>' : '') +
+    (p ? '<button type="button" class="who on" data-a="pPick" data-id="' + it.id + '" title="담당자 바꾸기">' + esc(personLabel(p)) + '</button>' : '') +
     '</span>';
 }
 /* 줄 밑에 열리는 칸 */
@@ -97,3 +97,9 @@ ACT.pDel = function (el) {
   var p = IX.person[el.getAttribute('data-p')]; if (!p) return;
   change(function () { p.del = 1; touch('people', p); doc.items.forEach(function (it) { if (it.pid === p.id) { delete it.pid; touch('items', it); } }); }, '지웠어: ' + p.name + ' (Ctrl+Z로 되돌리기)');
 };
+/* 안 정한 '방식' · '담당자'는 줄에 올렸을 때 뜨는 단추 자리에 (평소엔 자리도 안 차지함) */
+function pwQa(it) {
+  if (!isWaitLine(it) || showSide(it) === 'done') return '';
+  return (it.how ? '' : '<button type="button" class="how" data-a="howPick" data-id="' + it.id + '" title="회신 방식: 메일 · 품의 · 전화 · 회의">+방식</button>') +
+    (personOf(it) ? '' : '<button type="button" class="who" data-a="pPick" data-id="' + it.id + '" title="누구 회신을 기다리는지">+담당자</button>');
+}

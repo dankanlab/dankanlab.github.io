@@ -924,7 +924,7 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .bd tbody tr[data-a="select"]>td:first-child{position:relative;padding-right:32px}
 .bd tbody tr[data-a="select"]:hover>td:first-child>.xdel{visibility:visible}
 .ln:hover>.xdel,.ln:focus-within>.xdel,.xdel:focus-visible{visibility:visible}
-@media (hover:hover){.ln{padding-right:30px}}
+@media (hover:hover){.ln{padding-right:28px}}
 
 .cohw .xdel{position:static;transform:none;flex:none;margin-left:2px;width:26px;height:26px}
 .bd tbody tr.cohr:hover .cohw .xdel{visibility:visible}
@@ -948,3 +948,53 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .bd thead th{z-index:4}
 .bd tbody.cog>tr.cohr{position:sticky;top:40px;z-index:3}
 @media (max-width:900px){.bd tbody.cog{display:block}.bd tbody.cog>tr.cohr{top:0}}
+/* 업체 메모 */
+.cohr .comemo{position:relative;display:inline-flex;align-items:center;height:26px;margin-left:6px;padding:0 9px;border:1px solid rgba(255,255,255,.55);border-radius:var(--r-sm);background:transparent;color:#fff;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.cohr .comemo:hover{background:#fff;color:var(--co-bg)}
+.cohr .comemo.has{background:rgba(255,255,255,.14)}
+.cohr .comemo .nd{position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:#FFC53D}
+.cmpop{width:400px;padding:10px;gap:8px}
+.cmh{display:flex;align-items:center;gap:8px}
+.cmh .mut{font-size:var(--fs-xs);color:var(--t3)}
+.cmtx{width:100%;min-height:190px;resize:vertical;font-size:var(--fs-md);line-height:1.55}
+/* ═════════ 빌드 44: 다듬기 — 격자 느낌 줄이기. 둥근 모서리 · 여백 · 은은한 그림자 · 얇고 옅은 선 ═════════ */
+:root{--bg:#F2F2F5;--line:#ECECF0;--line-2:#DCDCE2;--line-3:#C9CAD1;--r-xs:6px;--r-sm:8px;--r-md:12px;--r-lg:16px}
+body{letter-spacing:-.01em}
+.hd{background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid rgba(0,0,0,.06)}
+.main{padding:14px 16px}
+.panel{border:0;border-radius:var(--r-lg);box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 24px rgba(16,24,40,.05)}
+.ptool{border-bottom:0;min-height:48px}
+.bd{border-bottom:0}
+.bd tbody td{border-top:1px solid var(--line)}
+.bd tbody td.cell,.bd thead th.c-cu{border-left:1px solid var(--line)}
+.bd tbody td.cell.c-cu,.bd tbody td.cell.c-in{background:#F7F7F9}
+.bd thead th.c-cu,.bd thead th.c-me,.bd thead th.c-in,.bd thead th.c-case{box-shadow:inset 0 -1.5px 0 var(--co-bg)}
+/* 업체 사이: 선 없이 바탕색 틈만 → 업체마다 한 덩어리로 보임 */
+.bd tbody tr.cogap td{height:14px;border:0;background:var(--bg)}
+.bd tbody tr.cohr th{height:44px}
+.cohr .coadd,.cohr .comemo,.cohr .xdel{border-radius:var(--r-sm)}
+/* 입력줄: 굵은 밑줄 대신 옅은 밑줄, 올리면 은은한 바탕 */
+.qline{border-bottom:1px solid var(--line-2);border-radius:var(--r-xs) var(--r-xs) 0 0;transition:background .12s,border-color .12s}
+.qline:hover{background:#F5F5F8;border-bottom-color:var(--line-3)}
+.qline:focus{background:var(--surface);box-shadow:0 1.5px 0 var(--accent)}
+/* 작은 단추 · 딱지: 테두리 옅게, 모서리 둥글게 */
+.ctool,.pw button,.lmail,.lwait,.ef,.chip{border-radius:var(--r-xs)}
+.ctool{border-color:var(--line-2);transition:background .12s,border-color .12s}
+.ctool:hover{background:#F2F2F5;border-color:var(--line-3)}
+.ln{border-radius:var(--r-sm);transition:background .12s}
+.btn{border-radius:var(--r-sm)}
+.coplus{border-radius:var(--r-sm);border-color:var(--line-2)}
+.pop,.menu{border-radius:var(--r-md);box-shadow:0 0 0 1px rgba(16,24,40,.06),0 12px 32px rgba(16,24,40,.14)}
+.xdel{border-radius:var(--r-xs)}
+.qa .how,.qa .who{height:22px;padding:0 7px;border:1px dashed var(--line-3);border-radius:var(--r-xs);background:var(--surface);color:var(--t2);font-size:var(--fs-xs);font-weight:600;white-space:nowrap;cursor:pointer}
+.qa .how:hover,.qa .who:hover{border-style:solid;border-color:var(--co-bg);color:var(--t1)}
+/* 마우스: 줄에 올리면 뜨는 단추 묶음은 딱지 자리 위에 겹쳐 뜸 → 평소 줄 폭을 차지하지 않아서 딱지가 아랫줄로 밀리지 않음 */
+@media (hover:hover){
+  td.c-cu .meta,td.c-in .meta{position:relative;display:flex;justify-content:flex-end}
+  td.c-cu .meta>.qa,td.c-in .meta>.qa{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:2;padding:0 2px 0 8px;border-radius:var(--r-sm);background:linear-gradient(90deg,rgba(241,243,246,0),var(--hover) 10px)}
+  td.c-cu .ln.late .meta>.qa,td.c-in .ln.late .meta>.qa{background:linear-gradient(90deg,rgba(253,236,234,0),var(--red-bg) 10px)}
+  td.c-cu .ln.soon .meta>.qa,td.c-in .ln.soon .meta>.qa{background:linear-gradient(90deg,rgba(255,243,214,0),var(--amber-bg) 10px)}
+}
+/* 챙길 것에서 눌러 찾아간 줄: 잠깐 반짝 */
+.ln.flash{animation:lnflash 1.4s ease-out}
+@keyframes lnflash{0%,35%{background:var(--accent-bg2);box-shadow:inset 0 0 0 2px var(--accent)}100%{background:transparent;box-shadow:none}}

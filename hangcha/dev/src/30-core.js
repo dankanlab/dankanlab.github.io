@@ -61,7 +61,7 @@ function render() {
   try { root.innerHTML = lastHtml = html; } finally { rendering = false; }
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { var k = el.getAttribute('data-sc'); if (sc[k]) el.scrollTop = sc[k]; });
   [].forEach.call(root.querySelectorAll('textarea.autoh'), autoH);
-  var want = ui.focus || fk; ui.focus = '';
+  var want = (window.__noFocus ? '' : ui.focus) || fk; ui.focus = '';
   if (want) {
     var el = root.querySelector('[data-fk="' + want + '"]');
     if (el) {
@@ -176,13 +176,13 @@ function closeFloat() { var had = ui.menu || ui.pop; ui.menu = false; ui.pop = n
 document.addEventListener('click', function (e) {
   var t = e.target;
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
-  if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],[data-a="factOpen"],[data-a="newCaseOpen"],#toast')) { closeFloat(); render(); return; } }
+  if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],[data-a="factOpen"],[data-a="newCaseOpen"],[data-a="coMemo"],#toast')) { closeFloat(); render(); return; } }
   var wasEdit = false;
   if (ui.waitPick && !t.closest('.lwait')) { ui.waitPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.mailIt && !t.closest('.mbox,.lmail')) { ui.mailIt = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if ((ui.pPick || ui.howPick) && !t.closest('.pbox,.pw')) { ui.pPick = ''; ui.howPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
-  if (ui.coAdd && !t.closest('.coadd2')) { ui.coAdd = false; if (!t.closest('[data-a]')) { render(); return; } }
-  if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
+  if (ui.coAdd && !t.closest('.coadd2')) { var ci = document.querySelector('.coinp'); if (ci && ci.value.trim()) { ENT.coAddSave(ci); return; } ui.coAdd = false; if (!t.closest('[data-a]')) { render(); return; } }
+  if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
@@ -190,7 +190,7 @@ document.addEventListener('click', function (e) {
   if (el.tagName === 'TR' && el.getAttribute('data-a') === 'select') { if (blankHit(t, true)) clearSel(); return; }   // 줄의 빈 자리는 고르지 않고 풀기만 (고르기는 이름을 눌러서)
   var fn = ACT[el.getAttribute('data-a')];
   if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
-  if (wasEdit && document.querySelector('.tedit')) render();
+  if (wasEdit && document.querySelector('.tedit,.cedit')) render();   // 다른 곳을 누르면 고치던 칸은 그대로 확정되고 닫힘
 });
 document.addEventListener('change', function (e) {
   var el = e.target.closest('[data-c]'); if (!el) return;
@@ -206,6 +206,26 @@ document.addEventListener('input', function (e) {
 });
 /* 한글: 마지막 글자를 조합하는 중에 Enter를 치면 브라우저가 그 Enter를 '조합 확정'으로만 넘겨줘(keyCode 229).
  * 그래서 조합이 끝나는 순간에 저장을 대신 실행함. (사파리는 순서가 반대: 조합 끝 → Enter 229) */
+/* 앱 전체 규칙: 입력칸에 쓰다가 다른 곳을 누르면(또는 Tab · 창 전환) 그대로 저장 = Enter와 같음. Esc만 취소.
+ * 누르는 중에 바로 저장하면 화면이 다시 그려져 누른 단추가 사라지므로, 클릭이 끝난 다음에 저장함. 창(대화상자) 안 칸과 사람 찾기 칸은 제외 */
+var pendingCommit = null, escAt = 0, ptrDown = false;
+document.addEventListener('mousedown', function () { ptrDown = true; }, true);
+document.addEventListener('mouseup', function () { ptrDown = false; setTimeout(commitPending, 0); }, true);
+document.addEventListener('focusout', function (e) {
+  var el = e.target;
+  if (rendering || Date.now() - escAt < 300 || !el.matches || !el.matches('input[data-e],textarea[data-e]')) return;
+  if (el.closest('.dlg,.pbox,.mbox') || !(el.value || '').trim()) return;
+  var box = el.closest('.add,.pop'); if (box && e.relatedTarget && box.contains(e.relatedTarget)) return;
+  pendingCommit = el;
+  if (!ptrDown) setTimeout(commitPending, 0);
+});
+function commitPending() {
+  var el = pendingCommit; pendingCommit = null; if (!el) return;
+  if (document.contains(el) && document.activeElement === el) return;   // 다시 그 칸으로 돌아옴
+  var en = el.getAttribute('data-e'), m = el.getAttribute('data-m'); if (!ENT[en]) return;
+  if (m) setPath(m, el.value);
+  window.__noFocus = true; try { ENT[en](el); } finally { window.__noFocus = false; ui.focus = ''; }
+}
 var imeEnter = null, imeTimer = 0, imeFire = 0, compEndAt = 0, entAt = 0;
 function fireEnter(el, e) {
   if (!el || !document.contains(el)) return;
@@ -224,6 +244,7 @@ document.addEventListener('keydown', function (e) {
   lastKey = Date.now();
   var el = e.target;
   if (e.key === 'Escape') {
+    escAt = Date.now(); pendingCommit = null;
     if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.editCase) { ui.editCase = ''; render(); return; }
     if (ui.coAdd) { ui.coAdd = false; render(); return; }
