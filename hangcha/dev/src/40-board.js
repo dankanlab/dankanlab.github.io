@@ -180,12 +180,12 @@ function boardHtml() {
       g.w += 17 + (fs ? 44 : Math.max((folded ? 44 : c.kind === 'voy' || isLot(c) ? 70 : 44) + (folded ? 0 : Math.min(nf, 3) * 20), colH(ci.me.length, ci.meDone.length), colH(ci.wait.length, ci.waitDone.length)));
       g.h += '<tr class="' + (ui.sel === c.id ? 'sel ' : '') + (lot ? 'lotr ' : '') + (lastLot ? 'lotlast ' : '') + (kids.length ? 'ordr ' : '') + (folded ? 'cfold ' : '') + (dim ? 'dim' : '') + '" data-a="select" data-id="' + c.id + '">' +
         '<td><div class="cs">' + (lot ? '<span class="lotbar" aria-hidden="true"></span>' : '') + pm(!folded, 'fold', c.id, kids.length ? (voy ? '이 주문과 회차' : '이 건과 하위 건') : '이 건') + caseBadge(c, ci) +
-        '<div class="cb"><div class="c1"><span class="cno">' + (cnum[c.id] || '') + '</span>' + (lot ? '<span class="kidtag" title="' + esc(lot.name) + ' 아래 줄">' + (lot.kind === 'voy' ? '회차' : '하위') + '</span>' : '') + (ui.editCase === c.id ? '<input type="text" class="inp cedit" data-fk="cedit" data-c="caseRename" data-e="caseRenameDone" data-case="' + c.id + '" value="' + esc(c.name) + '" placeholder="이름을 여기에 입력하고 Enter (예: PO 2412)" aria-label="건 이름">' : '<strong class="nm" title="' + esc(caseTitle(c)) + ' · 두 번 누르면 이름 고치기">' + esc(c.name) + '</strong>') + (kids.length ? '<span class="ck2">' + (voy ? '회차 ' : '하위 ') + kids.length + '</span>' : '') + (folded ? '<span class="foldtag">접힘</span>' : '') + '</div>' +
+        '<div class="cb"><div class="c1"><span class="cno">' + (cnum[c.id] || '') + '</span>' + (lot ? '<span class="kidtag" title="' + esc(lot.name) + ' 아래 줄">' + (lot.kind === 'voy' ? '회차' : '하위') + '</span>' : '') + (ui.editCase === c.id ? '<input type="text" class="inp cedit" data-fk="cedit" data-c="caseRename" data-e="caseRenameDone" data-case="' + c.id + '" value="' + esc(c.name) + '" placeholder="이름을 여기에 입력하고 Enter (예: PO 2412)" aria-label="건 이름">' : '<strong class="nm" title="' + esc(caseTitle(c)) + ' · 눌러서 바로 이름 고치기">' + esc(c.name) + '</strong>') + (kids.length ? '<span class="ck2">' + (voy ? '회차 ' : '하위 ') + kids.length + '</span>' : '') + (folded ? '<span class="foldtag">접힘</span>' : '') + '</div>' +
         '<div class="c2"><span class="sub" title="' + esc(caseSub(c, 1)) + '">' + esc(caseSub(c, 1)) + '</span><span class="ctools">' +
         (lot ? '' : voy ? '<button type="button" class="ctool" data-a="lotAdd" data-id="' + c.id + '" title="이 주문 아래에 납품 회차(1차 · 2차 …)를 한 줄 더해">' + ICO.plus + '회차</button>' : '<button type="button" class="ctool" data-a="newCaseOpen" data-parent="' + c.id + '" title="이 건 아래에 따로 챙길 줄(예: PO마다 한 줄)을 바로 만들고 이름을 써">' + ICO.plus + '하위</button>') +
         '<button type="button" class="ctool" data-a="factOpen" data-case="' + c.id + '" title="고정 메모: ETA · 품번 · 담당자처럼 이 건에서 계속 볼 것">메모</button></span></div>' +
         (folded ? '' : efsHtml(c) + factsBoardHtml(c)) + '</div></div></td>' +
-        (fs ? '<td colspan="2" class="cell" data-a="fold" data-id="' + c.id + '">' + sumChips(fs) + '</td>' : cellHtml(c, 'me', ci.me, ci.meDone, !isDim(c, ci)) + cellHtml(c, 'wait', ci.wait, ci.waitDone, !isDim(c, ci))) +
+        (fs ? '<td colspan="2" class="cell" data-a="fold" data-id="' + c.id + '">' + sumChips(fs) + '</td>' : cellHtml(c, 'me', ci.me, ci.meDone, !c.closed) + cellHtml(c, 'wait', ci.wait, ci.waitDone, !c.closed)) +
         '</tr>';
     });
   });
@@ -882,19 +882,17 @@ ACT.linkNew = function (el, e) {
   ui.focus = 'add';
   selectCase(src.caseId, true, true);
 };
-/* 이름은 두 번 누르면 그 자리에서 고침 (한 번은 줄 고르기). 첫 번째 클릭에 화면이 다시 그려져서 dblclick 대신 직접 잼 */
-var nmTap = { id: '', t: 0 };
+/* 이름은 한 번 누르면 그 줄을 고르면서 그 자리에서 바로 고침 (창 없이). 누른 글자 자리에 커서 */
 document.addEventListener('click', function (e) {
-  var nm = e.target.closest && e.target.closest('.bd tr[data-id] .nm'); if (!nm) return;
-  var id = nm.closest('tr[data-id]').getAttribute('data-id'), n = Date.now();
-  if (nmTap.id === id && n - nmTap.t < 450) {
-    nmTap.id = ''; var c = IX.cs[id]; if (!c) return;
-    e.preventDefault(); e.stopPropagation();
-    var r = nm.getBoundingClientRect();
-    ui.menu = false; ui.drawer = false; ui.pop = { type: 'ef', caseId: c.id, k: 'name', x: Math.max(8, Math.min(r.left, window.innerWidth - 280)), y: r.bottom + 6 }; ui.focus = 'efIn'; render();
-    return;
-  }
-  nmTap = { id: id, t: n };
+  var nm = e.target.closest && e.target.closest('.bd tr[data-id] .nm'); if (!nm || ui.linkFrom || TOUCH || window.innerWidth <= 700) return;
+  if (dragJustEnded && Date.now() - dragJustEnded < 300) return;
+  var id = nm.closest('tr[data-id]').getAttribute('data-id'), c = IX.cs[id]; if (!c) return;
+  e.preventDefault(); e.stopPropagation();
+  var at = c.name.length;
+  try { var rg = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY); if (rg && nm.contains(rg.startContainer)) at = rg.startOffset; } catch (x) {}
+  closeFloat(); ui.editItem = ''; ui.editCase = c.id; ui.focus = 'cedit';
+  selectCase(c.id);
+  var inp = document.querySelector('[data-fk="cedit"]'); if (inp) { inp.focus(); try { inp.setSelectionRange(at, at); } catch (x) {} }
 }, true);
 
 ACT.doneMore = function (el, e) { if (e) e.stopPropagation(); var k = el.getAttribute('data-k'); ui.doneOpen = ui.doneOpen || {}; if (ui.doneOpen[k]) delete ui.doneOpen[k]; else ui.doneOpen[k] = 1; render(); };

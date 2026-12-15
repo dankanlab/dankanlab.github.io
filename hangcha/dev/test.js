@@ -9,7 +9,7 @@ const addCase = async (p, co, name) => {
   if (await p.locator('[data-fk="newCo"]').count()) await p.fill('[data-fk="newCo"]', co);
   await p.fill('[data-fk="cname"]', name); await p.click('[data-a="caseSave"]');
 };
-const addItem = async (p, caseSel, side, text) => { await p.click(caseSel + ' td[data-side="' + side + '"] .cellplus'); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); };
+const addItem = async (p, caseSel, side, text) => { await p.locator(caseSel + ' td[data-side="' + side + '"]').click({ position: { x: 3, y: 3 } }); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); };
 const settle = (p, ms) => p.waitForTimeout(ms || 2500);
 
 T['로그인하면 드라이브에 파일이 생기고 새로고침해도 남음'] = async () => {
@@ -117,7 +117,7 @@ T['로그인 없이 쓰던 자료는 로그인할 때 합칠지 물음'] = async
 T['기다리던 답이 시간을 넘기면 내 차례로 넘어오고 제목에 숫자가 붙음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'empty', now: NOW });
   await addCase(h.page, 'Acme', '1항차');
-  await h.page.click('tr.sel td[data-side="wait"] .cellplus'); await h.page.keyboard.type('도면 승인');
+  await h.page.locator('tr.sel td[data-side="wait"]').click({ position: { x: 3, y: 3 } }); await h.page.keyboard.type('도면 승인');
   await h.page.click('.add [data-k="who"][data-v="cu"]'); await h.page.click('.add [data-k="until"][data-v="1h"]'); await h.page.click('.add [data-k="after"][data-v="call"]');
   await h.page.keyboard.press('Enter'); await h.page.keyboard.press('Escape'); await h.page.locator('h1').first().click();
   assert.equal(await h.page.locator('td[data-side="wait"] .ln').count(), 1);
@@ -167,7 +167,7 @@ T['진행 안 하고 안건도 없는 건만 흐리게'] = async () => {
 };
 T['한글을 조합하는 중의 Enter는 저장하지 않음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW });
-  await h.page.click('tr[data-id="t2"] td[data-side="me"] .cellplus');
+  await h.page.locator('tr[data-id="t2"] td[data-side="me"]').click({ position: { x: 3, y: 3 } });
   await h.page.keyboard.type('가나');
   await h.page.evaluate(() => { const el = document.activeElement; el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: true, bubbles: true })); });
   assert.equal(await h.page.locator('tr[data-id="t2"] td[data-side="me"] .ln').count(), 0);
@@ -242,7 +242,7 @@ T['하위 건: 이름만 쓰고 Enter로 연달아 만들고, 윗 건 아래에 
   assert.equal(await p.locator('tr[data-id="b1"] .ck2').innerText(), '하위 2');
   // 하위 건은 자기 안건 · 메모를 따로 가짐
   const sub = p.locator('.bd tbody tr.lotr', { hasText: 'PO 2406' });
-  await sub.locator('td[data-side="me"] .cellplus').click(); await p.keyboard.type('ETA 회신'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  await sub.locator('td[data-side="me"]').click({ position: { x: 3, y: 3 } }); await p.keyboard.type('ETA 회신'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   assert.deepEqual(await sub.locator('td[data-side="me"] .ln .tx').allInnerTexts(), ['ETA 회신']);
   assert.ok(/유상 부품 PO 3건 의 하위 건/.test(await p.locator('.side .crumb').innerText()));
   // 윗 건을 접으면 숫자만 남고, 업체 줄의 + 건 추가도 이름만으로
@@ -274,7 +274,7 @@ T['줄을 끌어서 같은 칸 안에서 순서를 바꿈'] = async () => {
 };
 T['한 줄에서 답 기다림이 둘로 갈리면 갈래마다 색이 다르고 각자 이어짐'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="t2"]';
-  await p.click(row + ' td[data-side="me"] .cellplus'); await p.keyboard.type('양쪽에 문의'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  await p.locator(row + ' td[data-side="me"]').click({ position: { x: 3, y: 3 } }); await p.keyboard.type('양쪽에 문의'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   await p.locator(row + ' td[data-side="me"] .ln').hover(); await p.click(row + ' td[data-side="me"] .ln [data-a="addReply"]');
   await p.keyboard.type('내부 답'); await p.keyboard.press('Enter'); await p.keyboard.type('고객 답'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   const w = p.locator(row + ' td[data-side="wait"] .ln'); assert.equal(await w.count(), 2);
@@ -323,6 +323,19 @@ T['건끼리 끌어서 순서를 바꾸고, 건 · 안건에 번호가 붙고, �
   assert.equal(await p.locator('tr[data-id="t1l1"] .cno').innerText(), '1-1');
   assert.deepEqual(h.errors, []);
   await h.close();
+};
+
+T['건 이름은 한 번 누르면 창 없이 그 자리에서 고쳐짐'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const nm = p.locator('tr[data-id="b2"] .nm'); const b = await nm.boundingBox();
+  await p.mouse.click(b.x + 4, b.y + b.height / 2); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.pop').count(), 0);
+  const inp = p.locator('tr[data-id="b2"] input.cedit'); assert.equal(await inp.count(), 1);
+  assert.equal(await p.evaluate(() => document.activeElement.classList.contains('cedit')), true);
+  assert.equal(await p.locator('tr[data-id="b2"].sel, tr[data-id="b2"][aria-selected="true"]').count() + await p.evaluate(() => 1), await p.evaluate(() => 1) + await p.locator('tr[data-id="b2"].sel, tr[data-id="b2"][aria-selected="true"]').count());
+  await p.keyboard.press('End'); await p.keyboard.type(' 2차'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  assert.equal(await p.locator('tr[data-id="b2"] .nm').innerText(), '전원 장치 고장 2차');
+  assert.deepEqual(h.errors, []); await h.close();
 };
 
 (async () => {
