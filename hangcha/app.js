@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":20};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":21};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -35,10 +35,11 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
  * 모든 줄(record)은 id, u(고친 시각), del(지움 표시)을 가져. 기기끼리 합칠 때 줄마다 u가 큰 쪽이 이겨. */
 var COLLS = ['companies', 'templates', 'cases', 'items', 'logs', 'notes', 'meta'];
 var KINDS = [
-  { k: 'voy', name: '항차', hint: '장비 납품', tpl: 'tpl-voyage' },
-  { k: 'past', name: '지난 항차 건', hint: '이미 납품한 것의 수리 · 부품 · 보증', tpl: '' },
+  { k: 'voy', name: '주문', hint: '스팟 주문. 몇 번에 나눠 보낼지 쓰면 회차마다 따로 줄이 생겨 (회차마다 안건 · 단계 · 기록 따로)', tpl: 'tpl-order' },
+  { k: 'past', name: '지난 납품 건', hint: '이미 납품한 것의 수리 · 부품 · 보증', tpl: '' },
   { k: 'new', name: '신규 업체 준비', hint: '처음 거래하는 곳', tpl: 'tpl-new' },
-  { k: 'misc', name: '종합', hint: '어느 건에도 안 묶이는 일', tpl: '' }
+  { k: 'misc', name: '종합', hint: '어느 건에도 안 묶이는 일', tpl: '' },
+  { k: 'lot', name: '납품 회차', hint: '주문을 나눠 보내는 한 번', tpl: 'tpl-lot', hide: 1 }
 ];
 function kindName(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i].k === k) return KINDS[i].name; return ''; }
 
@@ -54,7 +55,9 @@ function defaultTemplates() {
   ];
   function pick(a, b) { return clone(all.filter(function (s) { return +s.no >= a && +s.no <= b; })); }
   return [
-    { id: 'tpl-voyage', u: 0, name: '항차 (장비 납품)', order: 1, steps: pick(3, 18) },
+    { id: 'tpl-order', u: 0, name: '주문 받기까지', order: 1, steps: pick(3, 10) },
+    { id: 'tpl-lot', u: 0, name: '납품 회차', order: 2, steps: pick(11, 17) },
+    { id: 'tpl-voyage', u: 0, name: '장비 납품 전체 (한 줄로)', order: 3, steps: pick(3, 18) },
     { id: 'tpl-po', u: 0, name: '유상 부품 PO', order: 2, steps: pick(6, 16) },
     { id: 'tpl-warranty', u: 0, name: '무상 보증 고장', order: 3, steps: pick(18, 18) },
     { id: 'tpl-new', u: 0, name: '신규 업체 준비', order: 4, steps: pick(1, 2) }
@@ -66,7 +69,9 @@ function emptyDoc() {
 function normDoc(d) {
   var o = { v: 1 };
   COLLS.forEach(function (c) { o[c] = Array.isArray(d && d[c]) ? d[c].filter(function (r) { return r && typeof r.id === 'string'; }) : []; });
-  return mergeDocs(emptyDoc(), o);
+  var out = mergeDocs(emptyDoc(), o);
+  out.templates.forEach(function (t) { if (t.name === '항차 (장비 납품)' || t.name === '주문 (장비 납품)') t.name = '장비 납품 전체 (한 줄로)'; });
+  return out;
 }
 /* 줄 단위로 합치기: 같은 id면 u가 큰 쪽. 같으면 a(이 기기) 것. */
 function mergeDocs(a, b) {
@@ -112,10 +117,14 @@ function reindex() {
 function meta() { return doc.meta.filter(function (r) { return r.id === 'meta'; })[0] || (doc.meta.push({ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }), doc.meta[doc.meta.length - 1]); }
 function companies() { return Object.keys(IX.company).map(function (k) { return IX.company[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name); }); }
 function templates() { return Object.keys(IX.tpl).map(function (k) { return IX.tpl[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); }
-var KORD = { voy: 0, 'new': 1, past: 2, misc: 3 };
+var KORD = { voy: 0, lot: 0, 'new': 1, past: 2, misc: 3 };
 function casesOf(companyId, closed) {
-  return Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.companyId === companyId && !!c.closed === !!closed; })
-    .sort(function (a, b) { return (KORD[a.kind] || 0) - (KORD[b.kind] || 0) || (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); });
+  var all = Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.companyId === companyId && !!c.closed === !!closed; });
+  var srt = function (a, b) { return (KORD[a.kind] || 0) - (KORD[b.kind] || 0) || (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); };
+  var tops = all.filter(function (c) { return !isLot(c) || !parentOf(c) || parentOf(c).companyId !== companyId; }).sort(srt), out = [];
+  tops.forEach(function (c) { out.push(c); if (c.kind === 'voy') all.filter(function (x) { return isLot(x) && x.parent === c.id && tops.indexOf(x) < 0; }).sort(srt).forEach(function (x) { out.push(x); }); });
+  all.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });   // 주문은 접혔는데 회차만 열려 있는 경우 등
+  return out;
 }
 function allCases(closed) { var out = []; companies().forEach(function (co) { out = out.concat(casesOf(co.id, closed)); }); return out; }
 function itemsOf(caseId) { return IX.itemsBy[caseId] || []; }
@@ -163,6 +172,44 @@ function setStep(c, st, status) {
   touch('cases', c);
 }
 function sysLog(c, st, text) { put('logs', { id: uid(), caseId: c.id, stepId: st ? st.id : '', itemId: '', t: now(), from: 'sys', text: text }); }
+
+/* ───────── 주문 · 분할 납품 회차 ─────────
+ * 주문 = kind 'voy' 건. 회차 = kind 'lot' 건(parent = 주문 id, name '1차', qty 대수, date 희망 도착일).
+ * 회차는 동시에 굴러가고 메일이 많아서 전체 판에서 자기 줄(안건 · 단계 · 기록 · 노트)을 따로 가짐. */
+function lotNo(i) { return (i + 1) + '차'; }
+function isLot(c) { return c && c.kind === 'lot'; }
+function parentOf(c) { return isLot(c) ? IX.cs[c.parent] || null : null; }
+function lotsOfOrder(o) { return Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.parent === o.id && isLot(c); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); }); }
+function caseTitle(c) { var p = parentOf(c); return p ? p.name + ' ' + c.name : c.name; }
+/* 희망 도착일: '' = 일정 확인 필요, 'YYYY-MM' = 그 달 중, 'YYYY-MM-DD' */
+function parseRdd(v) {
+  var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v || ''); if (!m) return null;
+  if (m[3]) return { t: new Date(+m[1], +m[2] - 1, +m[3]).getTime(), month: false };
+  return { t: new Date(+m[1], +m[2], 0).getTime(), month: true, m: +m[2] };
+}
+function rddLabel(v, short) { var r = parseRdd(v); if (!r) return '일정 확인 필요'; return r.month ? r.m + '월 중' : short ? fmtMD(r.t) : fmtFull(r.t); }
+/* 날짜 드롭다운(년 · 월 · 일). 월에서 '일정 확인 필요'를 고르면 날짜가 비어. key는 CHG.dsel이 값을 넣을 곳 */
+function dateSelHtml(v, attrs, big) {
+  var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v || ''), y = m ? +m[1] : 0, mo = m ? +m[2] : 0, d = m && m[3] ? +m[3] : 0;
+  var ny = new Date().getFullYear(), ys = []; for (var i = ny - 1; i <= ny + 3; i++) ys.push(i); if (y && ys.indexOf(y) < 0) ys.push(y);
+  var dim = mo ? new Date(y || ny, mo, 0).getDate() : 31, cls = 'inp sel' + (big ? ' lg' : '');
+  var S = function (part, opts, val, lab) { return '<select class="' + cls + ' ds-' + part + '" data-c="dsel" data-part="' + part + '" aria-label="' + lab + '"' + (!mo && part !== 'm' ? ' disabled' : '') + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+  var mos = [['', '일정 확인 필요']]; for (var k = 1; k <= 12; k++) mos.push([k, k + '월']);
+  var ds = [['', '일 미정']]; for (var j = 1; j <= dim; j++) ds.push([j, j + '일']);
+  return '<span class="dsel" data-a="noop" ' + attrs + '>' + S('y', ys.map(function (x) { return [x, x + '년']; }), y || ny, '년') + S('m', mos, mo || '', '월') + S('d', ds, d || '', '일') + '</span>';
+}
+function dselValue(box) {
+  var g = function (p) { var e = box.querySelector('.ds-' + p); return e ? e.value : ''; };
+  var mo = +g('m'); if (!mo) return '';
+  var y = +g('y') || new Date().getFullYear(), d = +g('d'), dim = new Date(y, mo, 0).getDate(); if (d > dim) d = dim;
+  return y + '-' + p2(mo) + (d ? '-' + p2(d) : '');
+}
+function splitQty(total, n) {
+  total = Math.max(0, parseInt(total, 10) || 0); n = Math.max(1, Math.min(20, parseInt(n, 10) || 1));
+  var b = Math.floor(total / n), r = total - b * n, out = [];
+  for (var i = 0; i < n; i++) out.push(total ? b + (i < r ? 1 : 0) : '');
+  return out;
+}
 
 /* ───────── 안건 ───────── */
 function isEsc(it) { return it.side === 'wait' && it.due && now() > it.due; }          // 기다리던 답이 기한을 넘김 → 내 차례로 넘어옴
@@ -546,8 +593,8 @@ function importReplace(d) {
 /* ───────── 화면 상태 ───────── */
 var ui = { tab: 'board', sel: '', add: null, openItem: '', showDone: false, selStep: '', logFilter: 'all', modal: null, menu: false, pop: null, logAdd: { from: 'memo', text: '' }, showClosed: false };
 var rendering = false, pendingRender = false, lastKey = 0, composing = false;
-(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; } })();
-function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab }); }
+(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; } })();
+function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab, fold: ui.fold || {} }); }
 function typing() {
   var a = document.activeElement;
   if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.type === 'checkbox') return false;
@@ -559,8 +606,19 @@ function fromChip(f, short) { var x = FROM[f] || FROM.memo; return '<span class=
 function whoChip(w) { return w === 'cu' ? '<span class="chip cu">고객</span>' : w === 'in' ? '<span class="chip in">내부</span>' : ''; }
 function chipHtml(c) { return c ? '<span class="chip ' + c.cls + '">' + esc(c.label) + '</span>' : ''; }
 function ddText(c) {
-  if (!c.date) return c.kind === 'voy' ? '날짜 미정' : '';
-  var t = parseYmd(c.date); if (!t) return '';
+  if (c.kind === 'voy' && !isLot(c)) {
+    var ls = lotsOfOrder(c).filter(function (x) { return !x.closed && stageState(x) !== 'end'; });
+    if (lotsOfOrder(c).length) { if (!ls.length) return '모든 회차 끝'; var nx = ls[0]; var nr = parseRdd(nx.date); if (!nr) return '다음 ' + nx.name + ' 일정 확인 필요'; if (nr.month) return '다음 ' + nx.name + ' ' + nr.m + '월 중'; var nt = nr.t; var nd = dayDiff(nt, now()); return '다음 ' + nx.name + ' ' + (nd > 0 ? 'D-' + nd : nd === 0 ? 'D-day' : -nd + '일 지남'); }
+  }
+  if (isLot(c)) {
+    var rr = parseRdd(c.date); if (!rr) return '일정 확인 필요';
+    var lt = rr.t, ld = dayDiff(lt, now());
+    if (rr.month) return ld < 0 && stageState(c) !== 'end' ? rr.m + '월 지남' : '';
+    return ld > 0 ? 'D-' + ld : ld === 0 ? 'D-day' : stageState(c) === 'end' ? '도착함' : -ld + '일 지남';
+  }
+  if (!c.date) return c.kind === 'voy' ? '일정 확인 필요' : '';
+  var r0 = parseRdd(c.date); if (!r0) return ''; if (r0.month) return r0.m + '월 중';
+  var t = r0.t;
   var n = dayDiff(t, now());
   return n > 0 ? 'D-' + n : n === 0 ? 'D-day' : '도착함';
 }
@@ -666,6 +724,7 @@ document.addEventListener('click', function (e) {
   var t = e.target;
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"]')) { closeFloat(); render(); return; } }
+  if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
   if (!el) return;
   var fn = ACT[el.getAttribute('data-a')];
@@ -762,10 +821,20 @@ function caseBadge(c, ci) {
 }
 function caseSub(c) {
   var st = stageState(c), cur = curStep(c), a = [];
-  if (c.kind === 'past') a.push('지난 항차 건'); else if (c.kind === 'misc') a.push('종합'); else if (c.kind === 'new') a.push('신규 업체 준비');
-  if (st === 'doing') a.push(cur.name); else if (st === 'unknown') a.push('단계 확인 필요'); else if (st === 'next') a.push('다음 단계 고르기'); else if (st === 'end') a.push('모든 단계 끝');
-  var dd = ddText(c); if (dd) a.push(dd);
+  if (c.kind === 'voy') { var ks = lotsOfOrder(c); if (ks.length) a.push((c.qty ? c.qty + '대 · ' : '') + (ks.length > 1 ? ks.length + '번 나눠 납품' : '한 번에 납품')); else if (c.qty) a.push(c.qty + '대'); }
+  if (isLot(c)) { a.push((c.qty ? c.qty + '대 · ' : '') + (c.date ? '희망 도착 ' : '') + rddLabel(c.date, 1)); }
+  if (c.kind === 'past') a.push('지난 납품 건'); else if (c.kind === 'misc') a.push('종합'); else if (c.kind === 'new') a.push('신규 업체 준비');
+  if (st === 'doing') a.push(cur.name); else if (st === 'unknown') a.push(isLot(c) ? '시작 전' : '단계 확인 필요'); else if (st === 'next') a.push('다음 단계 고르기'); else if (st === 'end') a.push('모든 단계 끝');
+  var dd = ddText(c); if (dd && !(isLot(c) && dd === '일정 확인 필요')) a.push(dd);
   return a.join(' · ');
+}
+/* 주문 접기: 접으면 회차 줄이 숨고, 주문 줄에 회차들 숫자를 모아 보여줌 */
+function isFolded(o) { return !!(ui.fold && ui.fold[o.id]); }
+ACT.fold = function (el, e) { if (e) e.stopPropagation(); var id = el.getAttribute('data-id'); ui.fold = ui.fold || {}; if (ui.fold[id]) delete ui.fold[id]; else ui.fold[id] = 1; saveUi(); render(); };
+function foldSum(o) {
+  var me = 0, wait = 0, late = 0, ks = lotsOfOrder(o).filter(function (x) { return !x.closed; });
+  ks.forEach(function (x) { var ci = caseItems(x.id); me += ci.me.length; wait += ci.wait.length; late += ci.me.concat(ci.wait).filter(isLate).length; });
+  return { n: ks.length, me: me, wait: wait, late: late };
 }
 function lineHtml(it, where) {
   var s = showSide(it), late = isLate(it), open = ui.openItem === it.id && where === 'board';
@@ -830,15 +899,20 @@ function boardHtml() {
   cos.forEach(function (co) {
     var cs = casesOf(co.id, false);
     if (!cs.length) {
-      rows += '<tr class="first" data-a="caseNew" data-co="' + co.id + '"><th scope="row" style="text-align:left"><strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '">+ 건 추가</button></th><td colspan="4"><span class="none">아직 건이 없어. 왼쪽 + 건 추가로 항차나 건을 넣어.</span></td></tr>';
+      rows += '<tr class="first" data-a="caseNew" data-co="' + co.id + '"><th scope="row" style="text-align:left"><strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '">+ 건 추가</button></th><td colspan="4"><span class="none">아직 건이 없어. 왼쪽 + 건 추가로 주문이나 건을 넣어.</span></td></tr>';
       return;
     }
-    cs.forEach(function (c, i) {
+    var shown = cs.filter(function (c) { var p = parentOf(c); return !(p && !p.closed === !c.closed && p.companyId === co.id && isFolded(p) && ui.sel !== c.id); });
+    shown.forEach(function (c, i) {
       var ci = caseItems(c.id); meN += ci.me.length; waitN += ci.wait.length;
+      var lot = isLot(c) && parentOf(c), kids = c.kind === 'voy' ? lotsOfOrder(c) : [], fs = kids.length && isFolded(c) ? foldSum(c) : null;
+      if (fs) { meN += fs.me; waitN += fs.wait; lotsOfOrder(c).forEach(function (x) { caseItems(x.id).me.concat(caseItems(x.id).wait).forEach(function (it) { if (it.due) dues.push({ it: it, c: x, co: co }); }); }); }
       ci.me.concat(ci.wait).forEach(function (it) { if (it.due) dues.push({ it: it, c: c, co: co }); });
-      rows += '<tr class="' + (i === 0 ? 'first ' : '') + (ui.sel === c.id ? 'sel ' : '') + (isDim(c, ci) ? 'dim' : '') + '" data-a="select" data-id="' + c.id + '">' +
-        '<th scope="row" style="text-align:left">' + (i === 0 ? '<strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="' + esc(co.name) + '에 건 · 항차 추가">+ 건 추가</button>' : '') + '</th>' +
-        '<td><span class="cs">' + caseBadge(c, ci) + '<span style="min-width:0"><strong class="nm" title="' + esc(c.name) + '">' + esc(c.name) + '</strong><span class="sub">' + esc(caseSub(c)) + '</span></span></span></td>' +
+      rows += '<tr class="' + (i === 0 ? 'first ' : '') + (ui.sel === c.id ? 'sel ' : '') + (lot ? 'lotr ' : '') + (kids.length ? 'ordr ' : '') + (isDim(c, ci) && !(kids.length && fs && (fs.me || fs.wait)) ? 'dim' : '') + '" data-a="select" data-id="' + c.id + '">' +
+        '<th scope="row" style="text-align:left">' + (i === 0 ? '<strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="' + esc(co.name) + '에 주문 · 건 추가">+ 건 추가</button>' : '') + '</th>' +
+        '<td><span class="cs">' + (lot ? '<span class="lotbar" aria-hidden="true"></span>' : '') + caseBadge(c, ci) + '<span style="min-width:0"><strong class="nm" title="' + esc(caseTitle(c)) + '">' + esc(c.name) + '</strong><span class="sub">' + esc(caseSub(c)) + '</span>' +
+        (kids.length ? '<button class="foldb" data-a="fold" data-id="' + c.id + '" aria-expanded="' + !fs + '" title="' + (fs ? '회차 줄 펼치기' : '회차 줄 접기') + '">' + (fs ? '▸' : '▾') + ' 회차 ' + kids.length + '개</button>' : '') +
+        (fs ? '<span class="fsum">' + (fs.late ? '<span class="chip red">지남 ' + fs.late + '</span>' : '') + '<span class="chip">회차 내 차례 ' + fs.me + '</span><span class="chip line">기다림 ' + fs.wait + '</span></span>' : '') + '</span></span></td>' +
         cellHtml(c, 'me', ci.me, ci.meDone) + cellHtml(c, 'wait', ci.wait, ci.waitDone) +
         '<td class="cnt" style="text-align:right;color:#56606E" data-a="showDone" data-id="' + c.id + '" title="끝난 안건">' + ci.done.length + '</td></tr>';
     });
@@ -853,18 +927,25 @@ function boardHtml() {
       '<th scope="col" style="width:4%;text-align:right">끝</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<button class="coaddrow" data-a="coNew">+ 업체 추가</button>';
   }
-  dues.sort(function (a, b) { return a.it.due - b.it.due; });
+  cos.forEach(function (co) { casesOf(co.id, false).forEach(function (c) { var r = isLot(c) && parseRdd(c.date); if (r && stageState(c) !== 'end') dues.push({ lot: 1, c: c, co: co, t: endOfDay(r.t), month: r.month }); }); });
+  dues.forEach(function (d) { if (!d.lot) d.t = d.it.due; });
+  dues.sort(function (a, b) { return a.t - b.t; });
   var n = now(), strip = dues.slice(0, 6).map(function (d) {
+    if (d.lot) {
+      var ld = dayDiff(d.t, n), lch = ld < 0 ? '<span class="chip red">' + (-ld) + '일 지남</span>' : ld <= 7 ? '<span class="chip amber">' + (ld ? 'D-' + ld : 'D-day') + '</span>' : '';
+      return '<button class="dt" data-a="select" data-id="' + d.c.id + '"><span class="row"><strong class="nw" style="font-weight:700">' + esc(d.month ? rddLabel(d.c.date) : dayWord(d.t)) + '</strong><span class="chip blue">희망 도착</span>' + lch + '</span>' +
+        '<span class="tx" style="flex:none;max-width:100%">' + esc(d.co.name + ' ' + caseTitle(d.c) + (d.c.qty ? ' ' + d.c.qty + '대' : '') + (curStep(d.c) ? ' · ' + curStep(d.c).name : '')) + '</span></button>';
+    }
     var it = d.it, late = n > it.due, left = it.due - n, chip = '';
     if (late) chip = chipHtml(dueChip(it));
     else if (!it.day && left < 3 * HOUR) chip = '<span class="chip amber">' + agoText(left) + ' 뒤</span>';
     var when = it.day ? (dayDiff(it.due, n) === 0 ? '오늘 안' : dayWord(it.due)) : fmtWhen(it.due);
     return '<button class="dt" data-a="itemOpen" data-id="' + it.id + '"><span class="row"><strong class="nw" style="font-weight:700">' + esc(when) + '</strong>' + chip + '</span>' +
-      '<span class="tx" style="flex:none;max-width:100%">' + esc(d.co.name + ' ' + d.c.name + ' · ' + (isEsc(it) ? it.text + ' 답 없음, ' + afterWord(it) : it.text + (it.side === 'wait' ? ' 답 기한' : ''))) + '</span></button>';
+      '<span class="tx" style="flex:none;max-width:100%">' + esc(d.co.name + ' ' + caseTitle(d.c) + ' · ' + (isEsc(it) ? it.text + ' 답 없음, ' + afterWord(it) : it.text + (it.side === 'wait' ? ' 답 기한' : ''))) + '</span></button>';
   }).join('');
   var more = dues.length > 6 ? ' · 그 밖에 ' + (dues.length - 6) + '개' : '';
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
-  var banner = LF ? '<div class="linkbar"><span class="cdot on"></span><span class="tx"><b>' + esc(itemText(LF)) + '</b> 다음으로 이어질 ' + (colOf(LF) === 'wait' ? '내 차례' : '답 기다림') + ' 줄의 점을 눌러. 같은 쪽끼리는 작은 점. 다시 누르면 끊겨.</span><button class="btn md pri" data-a="linkEnd">완료</button></div>' : '';
+  var banner = LF ? '<div class="linkbar"><span class="cdot on"></span><span class="tx"><b>' + esc(itemText(LF)) + '</b> 다음으로 이어질 ' + (colOf(LF) === 'wait' ? '내 차례' : '답 기다림') + ' 줄의 점을 누르면 바로 이어져. 이어진 걸 다시 누르면 끊기고, 다른 데를 누르면 그냥 끝나.</span><button class="btn md pri" data-a="linkEnd">완료</button></div>' : '';
   return '<main class="main board' + (LF ? ' linking' : '') + (ui.drawer ? ' drawer' : '') + '"><section class="panel" style="flex:1">' + banner +
     '<div class="row" style="gap:10px;padding:14px 20px 10px"><h2 style="font-size:18px;font-weight:700">전체 판</h2><span class="mut s14">칸을 누르고 쓰고 Enter. 체크하면 끝. 줄을 옆 칸으로 끌면 공이 넘어가.</span></div>' +
     '<div class="scroll" data-sc="board" style="flex:1;padding:0 8px">' + body + '</div>' +
@@ -945,9 +1026,11 @@ function dotsHtml(c) {
 function caseHeadHtml(c, big) {
   var co = IX.company[c.companyId], tpl = IX.tpl[c.tplId], dd = ddText(c), t = parseYmd(c.date);
   var info = [t ? fmtFull(t).replace(/^(\d+)\.(\d+)\.(\d+)/, '$1.$2.$3') + (c.kind === 'voy' ? ' 납품' : '') : '', c.desc || '', c.ref || ''].filter(Boolean).join(' · ');
-  var kn = co.name + ' · ' + kindName(c.kind) + (tpl && c.kind !== 'voy' ? ' · ' + tpl.name : c.kind === 'voy' ? ' (장비 납품)' : '');
+  var par = parentOf(c);
+  var kn = par ? co.name + ' · ' + par.name + ' 의 납품 회차' : co.name + ' · ' + kindName(c.kind) + (tpl ? ' · ' + tpl.name : '');
+  if (par || c.kind === 'voy') info = [c.qty ? c.qty + '대' : '', par ? '희망 도착 ' + rddLabel(c.date) : '', c.desc || ''].filter(Boolean).join(' · ');
   return '<div class="row wrap mut s14"><span class="tx" style="flex:1 1 150px" title="' + esc(kn) + '">' + esc(kn) + '</span><div class="row sp" style="color:#15181D">' +
-    (big ? '' : '<button class="btn sm" data-a="tab" data-v="work">크게 보기</button>') +
+    (par ? '<button class="btn sm" data-a="select" data-id="' + par.id + '">주문 보기</button>' : '') + (big ? '' : '<button class="btn sm" data-a="tab" data-v="work">크게 보기</button>') +
     '<button class="btn sm" data-a="caseSteps" data-id="' + c.id + '" title="이 건의 단계만 바꿔. 틀은 그대로야">단계 수정</button>' +
     '<button class="btn sm edit" data-a="caseEdit" data-id="' + c.id + '" title="건 이름 · 종류 · 날짜 · 설명">수정</button></div></div>' +
     '<div class="row" style="gap:10px"><h2 style="font-size:22px;font-weight:700" class="nw">' + esc(c.name) + '</h2>' + (dd ? '<span class="chip">' + dd + '</span>' : '') + '<span class="tx" style="color:#3F4753" title="' + esc(info) + '">' + esc(info) + '</span></div>';
@@ -1006,13 +1089,35 @@ function sideHtml() {
   if (ui.sideTab === 'notes') return notesSideHtml(c);
   var ci = caseItems(c.id);
   var logs = logsOf(c.id).filter(function (l) { return !(l.from === 'sys' && l.itemId); }).sort(function (a, b) { return b.t - a.t; });
-  var h = '<aside class="panel side" data-sc="side">' + sideTabsHtml(c) + caseHeadHtml(c) + dotsHtml(c) + stepLineHtml(c) + notePeekHtml(c);
+  var h = '<aside class="panel side" data-sc="side">' + sideTabsHtml(c) + caseHeadHtml(c) + dotsHtml(c) + stepLineHtml(c) + lotListHtml(c) + notePeekHtml(c);
   h += '<div class="sec">' + itemsSecHtml(c, ci) + '</div>';
   h += '<div class="sec" style="gap:4px"><div class="row" style="margin-bottom:2px"><strong style="font-size:16px;font-weight:700">이 건 기록</strong><span class="mut s14">' + logs.length + '</span><button class="btn sm sp" data-a="mailOpen" data-id="' + c.id + '">메일 여러 통 붙이기</button></div>' +
     logAddHtml('logAdd', '+ 메일 · 메모 한 줄 쓰고 Enter') +
     (logs.length ? logs.slice(0, 200).map(function (l) { return logRowHtml(l, c); }).join('') : '<span class="none" style="padding:0">아직 기록이 없어.</span>') + '</div>';
   return h + '</aside>';
 }
+function lotListHtml(o) {
+  if (o.kind !== 'voy') return '';
+  var ks = lotsOfOrder(o), sum = ks.reduce(function (a, x) { return a + (parseInt(x.qty, 10) || 0); }, 0);
+  var h = '<div class="sec" style="gap:4px"><div class="row" style="gap:8px"><strong style="font-size:16px;font-weight:700">납품 회차</strong><span class="mut s14">' + (o.qty ? '총 ' + esc(o.qty) + '대' + (sum && sum !== +o.qty ? ' · 회차 합 ' + sum + '대' : '') : ks.length ? '회차 합 ' + sum + '대' : '') + '</span><button class="btn sm sp" data-a="lotAdd" data-id="' + o.id + '">+ 회차</button></div>';
+  if (!ks.length) return h + '<span class="none" style="padding:0">한 번에 보내는 주문이야. 나눠 보내게 되면 + 회차를 눌러. 지금 날짜 · 대수가 1차가 돼.</span></div>';
+  return h + ks.map(function (x) {
+    var ci = caseItems(x.id), st = stageState(x), cur = curStep(x), dd = ddText(x), late = /지남/.test(dd) && st !== 'end';
+    return '<div class="lr" data-a="select" data-id="' + x.id + '">' + caseBadge(x, ci) + '<strong class="nw">' + esc(x.name) + '</strong><span class="mut s14 nw">' + (x.qty ? esc(x.qty) + '대' : '') + '</span>' +
+      dateSelHtml(x.date, 'data-case="' + x.id + '"') +
+      '<span class="chip' + (late ? ' red' : st === 'end' ? ' green' : '') + ' nw">' + esc(st === 'end' ? '끝' : cur ? cur.name : '시작 전') + '</span>' +
+      '<span class="mut s14 nw sp">' + (ci.me.length ? '내 ' + ci.me.length : '') + (ci.wait.length ? ' 기다림 ' + ci.wait.length : '') + '</span></div>';
+  }).join('') + '</div>';
+}
+ACT.lotAdd = function (el) {
+  var o = IX.cs[el.getAttribute('data-id')]; if (!o) return;
+  var x; change(function () {
+    var n = lotsOfOrder(o).length;
+    if (!n) { addLotCase(o, 0, o.qty || '', o.date || ''); n = 1; }   // 한 줄로 가던 주문을 나눔: 지금 내용이 1차
+    x = addLotCase(o, n, '', ''); o.closed = false; touch('cases', o);
+  }, '회차를 더했어');
+  if (x) { if (ui.fold) delete ui.fold[o.id]; selectCase(x.id, false, true); }
+};
 ACT.sideTab = function (el) { ui.sideTab = el.getAttribute('data-v'); saveUi(); render(); };
 ACT.noteStep = function (el) { var c = IX.cs[ui.sel]; if (!c) return; ui.noteCase = c.id; ui.noteStep = el.getAttribute('data-id') || ''; ui.sideTab = 'notes'; render(); };
 ACT.noteInput = function (el) {
@@ -1249,6 +1354,7 @@ function linkClick(id) {
   if (!src || !t || t.id === src.id) { ui.linkFrom = ''; render(); return; }
   if (t.caseId !== src.caseId) { toast('같은 건 안의 안건끼리만 이을 수 있어'); return; }
   if (t.ref !== src.id && src.ref !== t.id && isAncestor(t, src)) { toast('그 줄은 이미 이 흐름의 앞쪽이야'); return; }
+  ui.linkFrom = '';   // 하나 이으면 바로 끝 (완료 안 눌러도 됨)
   change(function () {
     if (t.ref === src.id) { t.ref = ''; touch('items', t); return; }
     if (src.ref === t.id) { src.ref = ''; touch('items', src); return; }
@@ -1405,7 +1511,7 @@ function watchBox(x) {
   var turn = isEsc(it) ? '내 차례로 넘어옴' : wait ? (it.who === 'cu' ? '고객 답 기다림' : it.who === 'in' ? '내부 답 기다림' : '답 기다림') : '내 차례';
   return '<div class="box' + (isLate(it) ? ' late' : '') + '" data-a="itemOpen" data-id="' + it.id + '" style="cursor:pointer">' +
     (wait ? '<span style="margin-top:2px">' + CLOCK + '</span>' : '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '" aria-label="끝으로 표시">') +
-    '<span style="flex:1;min-width:0"><span class="b1">' + esc(x.co.name + ' ' + x.c.name + ' · ' + itemText(it)) + '</span><span class="b2">' + esc(when + ' · ' + turn) + '</span></span>' + chipHtml(dueChip(it)) + '</div>';
+    '<span style="flex:1;min-width:0"><span class="b1">' + esc(x.co.name + ' ' + caseTitle(x.c) + ' · ' + itemText(it)) + '</span><span class="b2">' + esc(when + ' · ' + turn) + '</span></span>' + chipHtml(dueChip(it)) + '</div>';
 }
 function watchHtml() {
   var all = allOpen(), n = now(), late = [], soon = [], week = [], quiet = [];
@@ -1429,16 +1535,21 @@ function watchHtml() {
     if (st === 'unknown' || st === 'next') { (unk[co] = unk[co] || []).push(c); un++; }
   });
   var KV = function (map) { return Object.keys(map).map(function (k) { return '<div class="kv"><span class="k tx" style="flex:none">' + esc(k) + '</span><span style="min-width:0">' + map[k].map(function (c) { return '<button class="lnk" style="color:#15181D;text-decoration:none" data-a="select" data-id="' + c.id + '">' + esc(c.name) + '</button>'; }).join(' · ') + '</span></div>'; }).join(''); };
-  var dated = allCases(false).filter(function (c) { return parseYmd(c.date) && d0(parseYmd(c.date)) >= d0(n); }).sort(function (a, b) { return parseYmd(a.date) - parseYmd(b.date); });
-  var undated = allCases(false).filter(function (c) { return c.kind === 'voy' && !parseYmd(c.date); });
+  var dated = [], undated = [];
+  allCases(false).forEach(function (c) {
+    var co = IX.company[c.companyId].name;
+    if (isLot(c)) { if (stageState(c) === 'end') return; var r = parseRdd(c.date); if (r) dated.push({ t: r.t, lab: r.month ? rddLabel(c.date) : fmtFull(r.t), tx: co + ' ' + caseTitle(c) + (c.qty ? ' ' + c.qty + '대' : '') + ' 희망 도착' }); else undated.push(co + ' ' + caseTitle(c)); return; }
+    var t = parseYmd(c.date); if (t && d0(t) >= d0(n)) dated.push({ t: t, lab: fmtFull(t), tx: co + ' ' + c.name });
+  });
+  dated.sort(function (a, b) { return a.t - b.t; });
   var h = '<aside class="panel wwatch" style="width:440px;flex:none;padding:16px;gap:12px;overflow-y:auto" data-sc="watch"><div class="row" style="align-items:baseline;gap:10px"><h2 style="font-size:18px;font-weight:700">챙길 것</h2><span class="mut s14">모든 건의 안건. 여기서 바로 체크해.</span></div>';
   h += G('기한 지남', '#A31D15', late) + G('오늘 · 내일', '#7A4700', soon) + G('이번 주', '#15181D', week) + G('날짜 없이 기다리는 중', '#15181D', quiet, '3일 넘게 조용하면 표시');
   if (!late.length && !soon.length && !week.length && !quiet.length) h += '<span class="none" style="padding:0">기한 붙은 안건이나 기다리는 답이 없어.</span>';
   if (nn) h += '<div class="col" style="gap:6px"><div class="gh"><span>다음 안건 없음</span><span class="mut s14" style="font-weight:400">진행 중인데 열린 안건이 없는 건</span><span class="n">' + nn + '</span></div>' + KV(noNext) + '</div>';
   if (un) h += '<div class="col" style="gap:6px"><div class="gh"><span>확인 필요</span><span class="mut s14" style="font-weight:400">지금 단계를 안 정한 건</span><span class="n">' + un + '</span></div>' + KV(unk) + '</div>';
   if (dated.length || undated.length) {
-    h += '<div class="col" style="gap:6px"><div class="gh"><span>다가오는 날짜</span></div>' + dated.slice(0, 12).map(function (c) { return '<div class="kv"><span class="k">' + fmtFull(parseYmd(c.date)) + '</span><span class="tx">' + esc(IX.company[c.companyId].name + ' ' + c.name + (c.kind === 'voy' ? ' 납품' : '')) + '</span></div>'; }).join('') +
-      (undated.length ? '<div class="kv"><span class="k">날짜 미정</span><span class="tx">' + esc(undated.map(function (c) { return IX.company[c.companyId].name + ' ' + c.name; }).join(' · ')) + '</span></div>' : '') + '</div>';
+    h += '<div class="col" style="gap:6px"><div class="gh"><span>다가오는 날짜</span></div>' + dated.slice(0, 12).map(function (d) { return '<div class="kv"><span class="k"' + (d0(d.t) < d0(n) ? ' style="color:#A31D15"' : '') + '>' + esc(d.lab) + '</span><span class="tx">' + esc(d.tx) + '</span></div>'; }).join('') +
+      (undated.length ? '<div class="kv"><span class="k">일정 확인 필요</span><span class="tx">' + esc(undated.join(' · ')) + '</span></div>' : '') + '</div>';
   }
   return h + '</aside>';
 }
@@ -1446,19 +1557,19 @@ function workListHtml() {
   var h = '<section class="panel" style="width:380px;flex:none"><div class="row" style="align-items:baseline;gap:10px;padding:16px 16px 12px"><h2 style="font-size:18px;font-weight:700">업체별 건</h2><span class="mut s14">숫자가 지금 단계. 누르면 가운데에 열려.</span></div><div class="scroll" data-sc="wl" style="flex:1">';
   companies().forEach(function (co) {
     var cs = casesOf(co.id, false);
-    h += '<div class="grp"><strong style="font-size:15px;font-weight:700">' + esc(co.name) + '</strong><span class="sp mut s14">건 ' + cs.length + '</span><button class="coadd" style="margin:0" data-a="caseNew" data-co="' + co.id + '" title="건 · 항차 추가">+</button></div>';
+    h += '<div class="grp"><strong style="font-size:15px;font-weight:700">' + esc(co.name) + '</strong><span class="sp mut s14">건 ' + cs.length + '</span><button class="coadd" style="margin:0" data-a="caseNew" data-co="' + co.id + '" title="주문 · 건 추가">+</button></div>';
     cs.forEach(function (c) {
       var ci = caseItems(c.id), lateN = ci.me.concat(ci.wait).filter(isLate).length, first = ci.me[0] || ci.wait[0];
       var flag = lateN ? '<span class="chip red">지남 ' + lateN + '</span>' : (ci.me.length || ci.wait.length) ? '<span class="chip">' + (ci.me.length ? '내 차례 ' + ci.me.length : '기다림 ' + ci.wait.length) + '</span>' : '';
       h += '<button class="it' + (ui.sel === c.id ? ' sel' : '') + (isDim(c, ci) ? ' dim' : '') + '" data-a="select" data-id="' + c.id + '">' + caseBadge(c, ci) +
-        '<span style="min-width:0;display:flex;flex-direction:column;gap:1px"><span class="tx" style="flex:none"><strong style="font-weight:600">' + esc(c.name) + '</strong> <span class="mut">' + esc(caseSub(c).replace(/ · (D-\d+|D-day|도착함|날짜 미정)$/, '')) + '</span></span>' +
+        '<span style="min-width:0;display:flex;flex-direction:column;gap:1px"><span class="tx" style="flex:none"><strong style="font-weight:600">' + esc(caseTitle(c)) + '</strong> <span class="mut">' + esc(caseSub(c).replace(/ · (D-\d+|D-day|도착함|날짜 미정)$/, '')) + '</span></span>' +
         '<span class="tx s14" style="flex:none;color:#3F4753">' + esc(first ? itemText(first) : '열린 안건 없음') + '</span></span>' +
         '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">' + flag + '<span class="mut s14 nw">' + ddText(c) + '</span></span></button>';
     });
   });
   var closed = allCases(true);
   h += '</div><div style="padding:8px 16px 10px;border-top:1px solid #E2E6EB" class="mut s14"><button class="btn txt" data-a="toggleClosed" style="height:32px;padding:0">끝난 건 ' + closed.length + (closed.length ? ' · ' + (ui.showClosed ? '접기' : '눌러서 펼치기') : ' · 끝나면 여기로 접혀') + '</button>' +
-    (ui.showClosed ? closed.map(function (c) { return '<div class="row" style="min-height:34px"><span class="tx">' + esc(IX.company[c.companyId].name + ' ' + c.name) + '</span><button class="btn sm" data-a="caseReopen" data-id="' + c.id + '">다시 열기</button></div>'; }).join('') : '') + '</div></section>';
+    (ui.showClosed ? closed.map(function (c) { return '<div class="row" style="min-height:34px"><span class="tx">' + esc(IX.company[c.companyId].name + ' ' + caseTitle(c)) + '</span><button class="btn sm" data-a="caseReopen" data-id="' + c.id + '">다시 열기</button></div>'; }).join('') : '') + '</div></section>';
   return h;
 }
 function workCenterHtml() {
@@ -1524,7 +1635,7 @@ function modalHtml() {
   if (m.type === 'adopt') return dlg('이 PC에 있던 자료를 합칠까?', '<p>로그인하기 전에 이 PC에만 저장해 둔 건이 ' + m.n + '개 있어. 지금 로그인한 계정 자료에 합치면 다른 기기에서도 보여.</p>', '<button class="btn sp" data-a="closeModal">그냥 두기</button><button class="btn pri" data-a="adopt">합치기</button>');
   if (m.type === 'case') return caseDlgHtml(m);
   if (m.type === 'cos') return cosDlgHtml(m);
-  if (m.type === 'coNew') return '<div class="ov" data-a="ovClick"><div class="dlg" role="dialog" aria-modal="true" aria-label="업체 추가"><div class="dlg-h"><h2>업체 추가</h2><button class="btn txt sp" data-a="closeModal">닫기</button></div><div class="dlg-b">' + fld('업체 이름', '<input type="text" class="inp lg" data-fk="coNewName" data-m="modal.name" data-e="coNewSave" value="' + esc(m.name || '') + '" placeholder="예: 업체 C">') + (m.err ? '<span class="chip red">' + esc(m.err) + '</span>' : '') + '<span class="mut s14">만들면 전체 판 맨 아래에 생겨. 그 옆 + 건 추가로 항차나 건을 넣으면 돼.</span></div><div class="dlg-f"><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="coNewSave">만들기</button></div></div></div>';
+  if (m.type === 'coNew') return '<div class="ov" data-a="ovClick"><div class="dlg" role="dialog" aria-modal="true" aria-label="업체 추가"><div class="dlg-h"><h2>업체 추가</h2><button class="btn txt sp" data-a="closeModal">닫기</button></div><div class="dlg-b">' + fld('업체 이름', '<input type="text" class="inp lg" data-fk="coNewName" data-m="modal.name" data-e="coNewSave" value="' + esc(m.name || '') + '" placeholder="예: 업체 C">') + (m.err ? '<span class="chip red">' + esc(m.err) + '</span>' : '') + '<span class="mut s14">만들면 전체 판 맨 아래에 생겨. 그 옆 + 건 추가로 주문이나 건을 넣으면 돼.</span></div><div class="dlg-f"><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="coNewSave">만들기</button></div></div></div>';
   if (m.type === 'settings') return dlg('우리 회사 메일 주소', fld('우리 회사 메일 주소의 @ 뒷부분', '<input type="text" class="inp lg" data-fk="own" data-m="modal.own" data-e="settingsSave" value="' + esc(m.own) + '" placeholder="예: mycompany.com">', '메일 붙이기에서 내부 메일과 고객 메일을 가를 때 써. 여러 개면 쉼표로 나눠.'), '<button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="settingsSave">저장</button>');
   if (m.type === 'import') return dlg('파일에서 가져오기', '<p>파일 안에 업체 ' + m.n.co + '곳, 건 ' + m.n.cs + '개, 안건 ' + m.n.it + '개, 기록 ' + m.n.lg + '줄이 있어.</p><p class="mut">합치기는 지금 자료를 그대로 두고 파일 내용을 더해. 같은 줄은 더 나중에 고친 쪽이 남아.</p><p class="mut">통째로 바꾸기는 지금 자료를 지우고 파일 내용만 남겨. 바로 되돌리기로 취소할 수 있어.</p>', '<button class="btn danger" data-a="importDo" data-v="replace">통째로 바꾸기</button><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="importDo" data-v="merge">합치기</button>');
   if (m.type === 'log') return logDlgHtml(m);
@@ -1539,29 +1650,64 @@ ACT.caseNew = function (el) {
   closeFloat();
   var cur = IX.cs[ui.sel], cos = companies();
   var co = (el && el.getAttribute('data-co')) || (cur && cur.companyId) || (cos[0] && cos[0].id) || '__new';
-  var mx = 0; if (IX.company[co]) casesOf(co, false).concat(casesOf(co, true)).forEach(function (x) { var m = /^(\d+)\s*항차$/.exec(x.name); if (m && +m[1] > mx) mx = +m[1]; });
-  ui.modal = { type: 'case', id: '', companyId: co, newCo: '', kind: 'voy', tplId: 'tpl-voyage', name: mx ? (mx + 1) + '항차' : '', date: '', desc: '', ref: '' };
+  ui.modal = { type: 'case', id: '', companyId: co, newCo: '', kind: 'voy', tplId: 'tpl-order', name: '', date: '', desc: '', ref: '', qty: '', cnt: '1', lots: [{ qty: '', rdd: '' }] };
   ui.focus = co === '__new' ? 'newCo' : 'cname'; render();
 };
 ACT.caseEdit = function (el) {
   var c = IX.cs[el.getAttribute('data-id')]; if (!c) return;
-  ui.modal = { type: 'case', id: c.id, companyId: c.companyId, newCo: '', kind: c.kind || 'voy', tplId: c.tplId || '', name: c.name, date: c.date || '', desc: c.desc || '', ref: c.ref || '' };
+  ui.modal = { type: 'case', id: c.id, companyId: c.companyId, newCo: '', kind: c.kind || 'voy', tplId: c.tplId || '', name: c.name, date: c.date || '', desc: c.desc || '', ref: c.ref || '', qty: c.qty || '', cnt: '', lots: [] };
   ui.focus = 'cname'; render();
 };
 function caseDlgHtml(m) {
   var cos = companies(), edit = !!m.id, c = IX.cs[m.id];
   var b = fld('업체', '<select class="inp lg" data-m="modal.companyId" data-c="rerender">' + cos.map(function (co) { return '<option value="' + co.id + '"' + (m.companyId === co.id ? ' selected' : '') + '>' + esc(co.name) + '</option>'; }).join('') + '<option value="__new"' + (m.companyId === '__new' ? ' selected' : '') + '>+ 새 업체</option></select>');
   if (m.companyId === '__new') b += fld('새 업체 이름', '<input type="text" class="inp lg" data-fk="newCo" data-m="modal.newCo" data-e="caseSave" value="' + esc(m.newCo) + '">');
-  b += '<div class="fld"><span>종류</span><div class="row wrap">' + KINDS.map(function (k) { return '<button type="button" class="flt' + (m.kind === k.k ? ' on' : '') + '" data-a="caseKind" data-v="' + k.k + '">' + k.name + '</button>'; }).join('') + '</div><small>' + esc((KINDS.filter(function (k) { return k.k === m.kind; })[0] || {}).hint || '') + (m.kind === 'past' ? '. 항차 번호를 안 붙여도 돼.' : '') + '</small></div>';
+  if (m.kind !== 'lot') b += '<div class="fld"><span>종류</span><div class="row wrap">' + KINDS.filter(function (k) { return !k.hide; }).map(function (k) { return '<button type="button" class="flt' + (m.kind === k.k ? ' on' : '') + '" data-a="caseKind" data-v="' + k.k + '">' + k.name + '</button>'; }).join('') + '</div><small>' + esc((KINDS.filter(function (k) { return k.k === m.kind; })[0] || {}).hint || '') + '' + '</small></div>';
   b += fld('단계 틀', '<select class="inp lg" data-m="modal.tplId"><option value=""' + (!m.tplId ? ' selected' : '') + '>단계 없음 (안건만으로 굴림)</option>' + templates().map(function (t) { return '<option value="' + t.id + '"' + (m.tplId === t.id ? ' selected' : '') + '>' + esc(t.name) + ' · ' + (t.steps.length ? t.steps[0].no + '번 – ' + t.steps[t.steps.length - 1].no + '번' : '단계 없음') + '</option>'; }).join('') + '</select>', edit && c && c.tplId !== m.tplId ? '틀을 바꾸면 단계가 새 틀로 바뀌어. 같은 단계의 완료 표시는 남아.' : '나중에 바꿀 수 있어.');
-  b += fld('건 이름', '<input type="text" class="inp lg" data-fk="cname" data-m="modal.name" data-e="caseSave" value="' + esc(m.name) + '" placeholder="' + (m.kind === 'voy' ? '예: 1항차' : m.kind === 'past' ? '예: 유상 부품 PO, 전원 장치 고장' : m.kind === 'misc' ? '예: 종합' : '예: 첫 거래 준비') + '">');
-  b += '<div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px">' + fld(m.kind === 'voy' ? '납품일 (모르면 비워 둬)' : '기준 날짜 (없으면 비워 둬)', '<input type="date" class="inp lg" data-m="modal.date" value="' + esc(m.date) + '">') + fld('한 줄 설명', '<input type="text" class="inp lg" data-m="modal.desc" data-e="caseSave" value="' + esc(m.desc) + '" placeholder="예: 모델 · 수량 · 도착지">') + '</div>';
-  if (m.kind === 'past') b += fld('어느 장비 · 어느 항차 것인지 (안 써도 돼)', '<input type="text" class="inp lg" data-m="modal.ref" data-e="caseSave" value="' + esc(m.ref) + '">');
+  var voy = m.kind === 'voy', lot = m.kind === 'lot';
+  b += fld(voy ? '주문 이름' : lot ? '회차 이름' : '건 이름', '<input type="text" class="inp lg" data-fk="cname" data-m="modal.name" data-e="caseSave" value="' + esc(m.name) + '" placeholder="' + (voy ? '예: PO 4500123, 12월 스팟 주문' : m.kind === 'past' ? '예: 유상 부품 PO, 전원 장치 고장' : m.kind === 'misc' ? '예: 종합' : '예: 첫 거래 준비') + '">');
+  if (voy && !edit) b += lotsDlgHtml(m);
+  if (voy && edit && c && !lotsOfOrder(c).length) b += '<div class="fld"><span>희망 도착일</span>' + dateSelHtml(m.date, 'data-mp="modal.date"', 1) + '</div>';
+  if (voy && edit) b += fld('총 대수', '<input type="number" min="0" inputmode="numeric" class="inp lg" style="max-width:160px" data-m="modal.qty" value="' + esc(m.qty) + '">', '회차는 오른쪽 회차 목록의 + 회차로 더하고, 회차마다 수정에서 대수 · 희망 도착일을 고쳐.');
+  if (lot) b += '<div class="cdl2">' + fld('대수', '<input type="number" min="0" inputmode="numeric" class="inp lg" data-m="modal.qty" value="' + esc(m.qty) + '">') + '<div class="fld"><span>희망 도착일</span>' + dateSelHtml(m.date, 'data-mp="modal.date"', 1) + '</div></div>';
+  b += '<div class="col" style="gap:12px">' + (voy || lot ? '' : '<div class="fld"><span>기준 날짜</span>' + dateSelHtml(m.date, 'data-mp="modal.date"', 1) + '</div>') + fld('한 줄 설명', '<input type="text" class="inp lg" data-m="modal.desc" data-e="caseSave" value="' + esc(m.desc) + '" placeholder="' + (voy ? '예: 모델 · 도착지' : '예: 모델 · 수량 · 도착지') + '">') + '</div>';
+  if (m.kind === 'past') b += fld('어느 장비 · 어느 주문 것인지 (안 써도 돼)', '<input type="text" class="inp lg" data-m="modal.ref" data-e="caseSave" value="' + esc(m.ref) + '">');
   if (m.err) b += '<span class="chip red" style="align-self:flex-start">' + esc(m.err) + '</span>';
   var f = (edit ? '<button class="btn danger" data-a="caseDelete">건 지우기</button><button class="btn" data-a="caseToggleClosed">' + (c && c.closed ? '다시 열기' : '끝난 건으로 접기') + '</button>' : '') + '<button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="caseSave">저장</button>';
-  return dlg(edit ? '건 수정' : '건 추가', b, f);
+  return dlg(edit ? (lot ? '회차 수정' : voy ? '주문 수정' : '건 수정') : '건 추가', b, f);
 }
 CHG.rerender = function () { render(); };
+function lotsDlgHtml(m) {
+  var lots = m.lots || [], sum = 0; lots.forEach(function (l) { sum += parseInt(l.qty, 10) || 0; });
+  var tot = parseInt(m.qty, 10) || 0;
+  var h = '<div class="lotq"><label class="fld"><span>총 대수</span><input type="number" min="0" inputmode="numeric" class="inp lg" data-fk="lotQty" data-m="modal.qty" data-c="lotQty" value="' + esc(m.qty) + '" placeholder="예: 15"></label>' +
+    '<label class="fld"><span>몇 번에 나눠 보내?</span><input type="number" min="1" max="20" inputmode="numeric" class="inp lg" data-fk="lotCnt" data-m="modal.cnt" data-c="lotCnt" value="' + esc(m.cnt) + '"></label></div>';
+  h += '<div class="fld"><span>회차마다 대수 · 희망 도착일</span><div class="lotrows">' + lots.map(function (l, i) {
+    return '<div class="lotrow"><b>' + lotNo(i) + '</b><input type="number" min="0" inputmode="numeric" class="inp" style="width:84px" data-m="modal.lots.' + i + '.qty" value="' + esc(l.qty) + '" aria-label="' + (i + 1) + '회차 대수"><span class="mut s14">대</span>' +
+      dateSelHtml(l.rdd, 'data-mp="modal.lots.' + i + '.rdd"') +
+      '<button type="button" class="btn sm" data-a="lotDlgDel" data-i="' + i + '" aria-label="' + (i + 1) + '회차 빼기"' + (lots.length < 2 ? ' disabled' : '') + '>빼기</button></div>';
+  }).join('') + '<button type="button" class="btn sm" style="align-self:flex-start" data-a="lotDlgAdd">+ 회차 추가</button></div>' +
+    '<small>' + (tot && sum !== tot ? '<span class="chip amber">회차 합계 ' + sum + '대 · 총 ' + tot + '대</span> ' : '') + (lots.length > 1 ? '회차마다 전체 판에 따로 줄이 생겨. ' : '한 번에 보내면 이 주문 한 줄로 끝까지 가. ') + '날짜를 모르면 일정 확인 필요로 둬.</small></div>';
+  return h;
+}
+CHG.lotQty = function () { var m = ui.modal; var q = splitQty(m.qty, (m.lots || []).length || 1); (m.lots || []).forEach(function (l, i) { l.qty = q[i] === '' ? l.qty : q[i]; }); render(); };
+CHG.lotCnt = function () {
+  var m = ui.modal, n = Math.max(1, Math.min(20, parseInt(m.cnt, 10) || 1)), q = splitQty(m.qty, n), old = m.lots || [];
+  m.lots = []; for (var i = 0; i < n; i++) { var o = old[i] || { rdd: '' }; o.qty = m.qty ? q[i] : (o.qty || ''); m.lots.push(o); }
+  m.cnt = String(n); render();
+};
+ACT.lotDlgAdd = function () { var m = ui.modal; m.lots = (m.lots || []).concat([{ qty: '', rdd: '' }]); m.cnt = String(m.lots.length); render(); };
+ACT.lotDlgDel = function (el) { var m = ui.modal; if (m.lots.length < 2) return; m.lots.splice(+el.getAttribute('data-i'), 1); m.cnt = String(m.lots.length); render(); };
+CHG.dsel = function (el) {
+  var box = el.closest('.dsel'); if (!box) return;
+  if (el.getAttribute('data-part') === 'm' && el.value) { var ye = box.querySelector('.ds-y'); if (ye && ye.disabled && +el.value < new Date().getMonth() + 1) ye.value = String(new Date().getFullYear() + 1); }
+  var v = dselValue(box), mp = box.getAttribute('data-mp'), cid = box.getAttribute('data-case');
+  if (mp) { setPath(mp, v); render(); return; }
+  var c = IX.cs[cid]; if (c) change(function () { c.date = v; touch('cases', c); });
+};
+function addLotCase(o, i, qty, date) {
+  return put('cases', { id: uid(), companyId: o.companyId, kind: 'lot', parent: o.id, tplId: 'tpl-lot', name: lotNo(i), qty: String(qty == null ? '' : qty).replace(/[^\d]/g, ''), date: date || '', desc: '', ref: '', order: i + 1, closed: false, steps: stepsFromTpl(IX.tpl['tpl-lot']), c: now() + i });
+}
 ACT.caseKind = function (el) { var m = ui.modal, k = el.getAttribute('data-v'); m.kind = k; if (!m.id) m.tplId = (KINDS.filter(function (x) { return x.k === k; })[0] || {}).tpl || ''; render(); };
 function retemplate(c, tplId) {
   var old = c.steps || [], by = {}; old.forEach(function (s) { if (s.tid) by[s.tid] = s; });
@@ -1584,11 +1730,21 @@ ACT.caseSave = ENT.caseSave = function () {
     var c = IX.cs[m.id];
     if (c) {
       c.companyId = coId; c.kind = m.kind; c.name = name; c.date = m.date || ''; c.desc = (m.desc || '').trim(); c.ref = (m.ref || '').trim();
+      if (m.kind === 'voy' || m.kind === 'lot') c.qty = String(m.qty || '').replace(/[^\d]/g, '');
       if ((c.tplId || '') !== (m.tplId || '')) retemplate(c, m.tplId || '');
       touch('cases', c);
     } else {
       var max = 0; doc.cases.forEach(function (x) { if (x.companyId === coId && (x.order || 0) > max) max = x.order; });
       c = put('cases', { id: uid(), companyId: coId, kind: m.kind, tplId: m.tplId || '', name: name, date: m.date || '', desc: (m.desc || '').trim(), ref: (m.ref || '').trim(), order: max + 1, closed: false, steps: stepsFromTpl(IX.tpl[m.tplId]), c: now() });
+      if (m.kind === 'voy') {
+        c.qty = String(m.qty || '').replace(/[^\d]/g, '');
+        var ls = m.lots || [];
+        if (ls.length > 1) ls.forEach(function (l, i) { addLotCase(c, i, l.qty, l.rdd); });
+        else {   // 한 번에 다 나가면 회차 줄 없이 이 한 줄로 끝까지 (3–18번)
+          c.date = (ls[0] && ls[0].rdd) || ''; if (!c.qty && ls[0]) c.qty = String(ls[0].qty || '');
+          if (c.tplId === 'tpl-order' && IX.tpl['tpl-voyage']) { c.tplId = 'tpl-voyage'; c.steps = stepsFromTpl(IX.tpl['tpl-voyage']); }
+        }
+      }
     }
     ui.sel = c.id; saveUi();
   }, m.id ? '' : '건을 만들었어: ' + name);
@@ -1596,10 +1752,12 @@ ACT.caseSave = ENT.caseSave = function () {
 ACT.caseDelete = function () {
   var c = IX.cs[ui.modal.id]; if (!c) return;
   var n = itemsOf(c.id).length + logsOf(c.id).length;
-  ui.modal = { type: 'confirm', title: c.name + ' 건을 지울까?', body: '이 건의 안건과 기록 ' + n + '줄도 같이 안 보이게 돼. 지운 직후에는 되돌리기로 살릴 수 있어.', ok: '지우기', act: 'caseDeleteDo', id: c.id }; render();
+  var kids = c.kind === 'voy' ? lotsOfOrder(c) : [];
+  kids.forEach(function (x) { n += itemsOf(x.id).length + logsOf(x.id).length; });
+  ui.modal = { type: 'confirm', title: caseTitle(c) + ' 건을 지울까?', body: (kids.length ? '회차 ' + kids.length + '줄도 같이 지워져. ' : '') + '안건과 기록 ' + n + '줄도 같이 안 보이게 돼. 지운 직후에는 되돌리기로 살릴 수 있어.', ok: '지우기', act: 'caseDeleteDo', id: c.id }; render();
 };
-ACT.caseDeleteDo = function () { var c = IX.cs[ui.modal.id]; ui.modal = null; if (c) change(function () { c.del = 1; touch('cases', c); if (ui.sel === c.id) ui.sel = ''; }, '건을 지웠어: ' + c.name); else render(); };
-ACT.caseToggleClosed = function () { var c = IX.cs[ui.modal.id]; ui.modal = null; if (c) change(function () { c.closed = !c.closed; touch('cases', c); if (c.closed && ui.sel === c.id) ui.sel = ''; }, c.closed ? '다시 열었어: ' + c.name : '끝난 건으로 접었어: ' + c.name); };
+ACT.caseDeleteDo = function () { var c = IX.cs[ui.modal.id]; ui.modal = null; if (c) change(function () { c.del = 1; touch('cases', c); if (c.kind === 'voy') lotsOfOrder(c).forEach(function (x) { x.del = 1; touch('cases', x); }); if (ui.sel === c.id) ui.sel = ''; }, '건을 지웠어: ' + c.name); else render(); };
+ACT.caseToggleClosed = function () { var c = IX.cs[ui.modal.id]; ui.modal = null; if (c) change(function () { c.closed = !c.closed; touch('cases', c); if (c.kind === 'voy') lotsOfOrder(c).forEach(function (x) { x.closed = c.closed; touch('cases', x); }); if (c.closed && ui.sel === c.id) ui.sel = ''; }, c.closed ? '다시 열었어: ' + c.name : '끝난 건으로 접었어: ' + c.name); };
 
 /* ── 업체 관리 ── */
 ACT.companies = function () { closeFloat(); ui.modal = { type: 'cos', rows: companies().map(function (c) { return { id: c.id, name: c.name, domains: c.domains || '', n: casesOf(c.id, false).length + casesOf(c.id, true).length }; }), add: '' }; render(); };
@@ -1857,7 +2015,7 @@ function mailRowsHtml(m) {
       '<select class="inp' + (r.unsure.from ? ' unsure' : '') + '" data-m="' + P + 'from" aria-label="보낸 쪽">' + LOG_FROM.slice(1).map(function (o) { return '<option value="' + o[0] + '"' + (r.from === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<input type="text" class="inp" data-m="' + P + 'title" value="' + esc(r.title) + '" aria-label="제목">' +
       '<select class="inp' + (r.unsure.co || !r.coId ? ' unsure' : '') + '" data-m="' + P + 'coId" data-c="mailCo" data-i="' + i + '" aria-label="업체"><option value="">업체 고르기</option>' + cos.map(function (c) { return '<option value="' + c.id + '"' + (r.coId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
-      '<select class="inp' + (r.unsure.cs || !r.caseId ? ' unsure' : '') + '" data-m="' + P + 'caseId" data-c="mailCase" data-i="' + i + '" aria-label="건"><option value="">건 고르기</option>' + list.map(function (c) { return '<option value="' + c.id + '"' + (r.caseId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>' +
+      '<select class="inp' + (r.unsure.cs || !r.caseId ? ' unsure' : '') + '" data-m="' + P + 'caseId" data-c="mailCase" data-i="' + i + '" aria-label="건"><option value="">건 고르기</option>' + list.map(function (c) { return '<option value="' + c.id + '"' + (r.caseId === c.id ? ' selected' : '') + '>' + esc(caseTitle(c)) + '</option>'; }).join('') + '</select>' +
       '<select class="inp" data-m="' + P + 'stepId" aria-label="단계"><option value="">단계 없음</option>' + (cs ? cs.steps : []).map(function (s) { return '<option value="' + s.id + '"' + (r.stepId === s.id ? ' selected' : '') + '>' + esc(s.no + ' ' + s.name) + '</option>'; }).join('') + '</select>' +
       '<span></span><label class="row s14" style="grid-column:2 / -1;gap:6px;color:#3F4753"><input type="checkbox" data-m="' + P + 'addItem"' + (r.addItem ? ' checked' : '') + ' style="width:16px;height:16px">내 차례 안건으로도 넣기 (고객 메일이면 "내부 공유", 그 밖에는 "회신")</label></div>';
   }).join('');

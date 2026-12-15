@@ -14,6 +14,9 @@ module.exports = function (name, now) {
   const lg = (caseId, stepId, t, from, text, o) => d.logs.push(Object.assign({ id: 'l' + (++k), u: 1, caseId, stepId, itemId: '', t, from, text, sum: '', shared: '' }, o || {}));
   co('coa', '업체 A', 'alpha.example'); co('cob', '업체 B', 'beta.example'); co('c', '업체 C'); co('dd', '업체 D'); co('e', '업체 E');
   cs('t1', 'coa', 'voy', 'tpl-voyage', '1항차', '2027-04-13', steps('t1', 3, 18, 9), '모델 X 4대');
+  { const c = d.cases[d.cases.length - 1]; c.name = 'PO 1001'; c.desc = '모델 X'; c.date = ''; c.qty = '15'; c.tplId = 'tpl-order'; c.steps = steps('t1', 3, 10, 9); }
+  { const ymd = (t) => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    [[5, 20, 14], [5, 75, 11], [5, 0, 0]].forEach((a, i) => { cs('t1l' + (i + 1), 'coa', 'lot', 'tpl-lot', (i + 1) + '차', a[1] ? ymd(now + a[1] * D) : '', steps('t1l' + (i + 1), 11, 17, a[2])); const c = d.cases[d.cases.length - 1]; c.parent = 't1'; c.qty = String(a[0]); c.order = i + 1; }); }
   cs('t2', 'coa', 'voy', 'tpl-voyage', '2항차', '2027-04-30', steps('t2', 3, 18, 0));
   cs('t3', 'coa', 'voy', 'tpl-voyage', '3항차', '2027-05-20', steps('t3', 3, 18, 0));
   cs('b1', 'cob', 'past', 'tpl-po', '유상 부품 PO 3건', '', steps('b1', 6, 16, 11));
@@ -27,6 +30,9 @@ module.exports = function (name, now) {
   it('t1', 'me', '확정 내용 고객 회신', { stepId: 't1-s9' });
   it('t1', 'wait', '수정 사양서 회신', { who: 'cu', due: eod(now + D), day: 1, wk: 'tomorrow', stepId: 't1-s9' });
   it('t1', 'wait', '원가 검토 의견', { who: 'in', due: eod(now + 2 * D), day: 1, stepId: 't1-s9' });
+  it('t1l2', 'me', '선적 서류 준비', { due: eod(now + 3 * D), day: 1 });
+  it('t1l2', 'wait', '포워더 스케줄 회신', { who: 'cu' });
+  it('t1l3', 'wait', '희망 도착일 회신', { who: 'cu' });
   for (let i = 0; i < 4; i++) it('t1', 'done', '끝난 안건 ' + (i + 1), { doneAt: now - (i + 1) * D, prev: 'me' });
   it('b1', 'me', 'ETA 고객 회신', { stepId: 'b1-s11' });
   it('b1', 'wait', '납품예정일 확인', { who: 'in', due: now + 70 * 60e3, stepId: 'b1-s11' });

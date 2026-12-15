@@ -31,10 +31,11 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
  * 모든 줄(record)은 id, u(고친 시각), del(지움 표시)을 가져. 기기끼리 합칠 때 줄마다 u가 큰 쪽이 이겨. */
 var COLLS = ['companies', 'templates', 'cases', 'items', 'logs', 'notes', 'meta'];
 var KINDS = [
-  { k: 'voy', name: '항차', hint: '장비 납품', tpl: 'tpl-voyage' },
-  { k: 'past', name: '지난 항차 건', hint: '이미 납품한 것의 수리 · 부품 · 보증', tpl: '' },
+  { k: 'voy', name: '주문', hint: '스팟 주문. 몇 번에 나눠 보낼지 쓰면 회차마다 따로 줄이 생겨 (회차마다 안건 · 단계 · 기록 따로)', tpl: 'tpl-order' },
+  { k: 'past', name: '지난 납품 건', hint: '이미 납품한 것의 수리 · 부품 · 보증', tpl: '' },
   { k: 'new', name: '신규 업체 준비', hint: '처음 거래하는 곳', tpl: 'tpl-new' },
-  { k: 'misc', name: '종합', hint: '어느 건에도 안 묶이는 일', tpl: '' }
+  { k: 'misc', name: '종합', hint: '어느 건에도 안 묶이는 일', tpl: '' },
+  { k: 'lot', name: '납품 회차', hint: '주문을 나눠 보내는 한 번', tpl: 'tpl-lot', hide: 1 }
 ];
 function kindName(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i].k === k) return KINDS[i].name; return ''; }
 
@@ -50,7 +51,9 @@ function defaultTemplates() {
   ];
   function pick(a, b) { return clone(all.filter(function (s) { return +s.no >= a && +s.no <= b; })); }
   return [
-    { id: 'tpl-voyage', u: 0, name: '항차 (장비 납품)', order: 1, steps: pick(3, 18) },
+    { id: 'tpl-order', u: 0, name: '주문 받기까지', order: 1, steps: pick(3, 10) },
+    { id: 'tpl-lot', u: 0, name: '납품 회차', order: 2, steps: pick(11, 17) },
+    { id: 'tpl-voyage', u: 0, name: '장비 납품 전체 (한 줄로)', order: 3, steps: pick(3, 18) },
     { id: 'tpl-po', u: 0, name: '유상 부품 PO', order: 2, steps: pick(6, 16) },
     { id: 'tpl-warranty', u: 0, name: '무상 보증 고장', order: 3, steps: pick(18, 18) },
     { id: 'tpl-new', u: 0, name: '신규 업체 준비', order: 4, steps: pick(1, 2) }
@@ -62,7 +65,9 @@ function emptyDoc() {
 function normDoc(d) {
   var o = { v: 1 };
   COLLS.forEach(function (c) { o[c] = Array.isArray(d && d[c]) ? d[c].filter(function (r) { return r && typeof r.id === 'string'; }) : []; });
-  return mergeDocs(emptyDoc(), o);
+  var out = mergeDocs(emptyDoc(), o);
+  out.templates.forEach(function (t) { if (t.name === '항차 (장비 납품)' || t.name === '주문 (장비 납품)') t.name = '장비 납품 전체 (한 줄로)'; });
+  return out;
 }
 /* 줄 단위로 합치기: 같은 id면 u가 큰 쪽. 같으면 a(이 기기) 것. */
 function mergeDocs(a, b) {
@@ -108,10 +113,14 @@ function reindex() {
 function meta() { return doc.meta.filter(function (r) { return r.id === 'meta'; })[0] || (doc.meta.push({ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }), doc.meta[doc.meta.length - 1]); }
 function companies() { return Object.keys(IX.company).map(function (k) { return IX.company[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name); }); }
 function templates() { return Object.keys(IX.tpl).map(function (k) { return IX.tpl[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); }
-var KORD = { voy: 0, 'new': 1, past: 2, misc: 3 };
+var KORD = { voy: 0, lot: 0, 'new': 1, past: 2, misc: 3 };
 function casesOf(companyId, closed) {
-  return Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.companyId === companyId && !!c.closed === !!closed; })
-    .sort(function (a, b) { return (KORD[a.kind] || 0) - (KORD[b.kind] || 0) || (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); });
+  var all = Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.companyId === companyId && !!c.closed === !!closed; });
+  var srt = function (a, b) { return (KORD[a.kind] || 0) - (KORD[b.kind] || 0) || (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); };
+  var tops = all.filter(function (c) { return !isLot(c) || !parentOf(c) || parentOf(c).companyId !== companyId; }).sort(srt), out = [];
+  tops.forEach(function (c) { out.push(c); if (c.kind === 'voy') all.filter(function (x) { return isLot(x) && x.parent === c.id && tops.indexOf(x) < 0; }).sort(srt).forEach(function (x) { out.push(x); }); });
+  all.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });   // 주문은 접혔는데 회차만 열려 있는 경우 등
+  return out;
 }
 function allCases(closed) { var out = []; companies().forEach(function (co) { out = out.concat(casesOf(co.id, closed)); }); return out; }
 function itemsOf(caseId) { return IX.itemsBy[caseId] || []; }
@@ -159,6 +168,44 @@ function setStep(c, st, status) {
   touch('cases', c);
 }
 function sysLog(c, st, text) { put('logs', { id: uid(), caseId: c.id, stepId: st ? st.id : '', itemId: '', t: now(), from: 'sys', text: text }); }
+
+/* ───────── 주문 · 분할 납품 회차 ─────────
+ * 주문 = kind 'voy' 건. 회차 = kind 'lot' 건(parent = 주문 id, name '1차', qty 대수, date 희망 도착일).
+ * 회차는 동시에 굴러가고 메일이 많아서 전체 판에서 자기 줄(안건 · 단계 · 기록 · 노트)을 따로 가짐. */
+function lotNo(i) { return (i + 1) + '차'; }
+function isLot(c) { return c && c.kind === 'lot'; }
+function parentOf(c) { return isLot(c) ? IX.cs[c.parent] || null : null; }
+function lotsOfOrder(o) { return Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.parent === o.id && isLot(c); }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); }); }
+function caseTitle(c) { var p = parentOf(c); return p ? p.name + ' ' + c.name : c.name; }
+/* 희망 도착일: '' = 일정 확인 필요, 'YYYY-MM' = 그 달 중, 'YYYY-MM-DD' */
+function parseRdd(v) {
+  var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v || ''); if (!m) return null;
+  if (m[3]) return { t: new Date(+m[1], +m[2] - 1, +m[3]).getTime(), month: false };
+  return { t: new Date(+m[1], +m[2], 0).getTime(), month: true, m: +m[2] };
+}
+function rddLabel(v, short) { var r = parseRdd(v); if (!r) return '일정 확인 필요'; return r.month ? r.m + '월 중' : short ? fmtMD(r.t) : fmtFull(r.t); }
+/* 날짜 드롭다운(년 · 월 · 일). 월에서 '일정 확인 필요'를 고르면 날짜가 비어. key는 CHG.dsel이 값을 넣을 곳 */
+function dateSelHtml(v, attrs, big) {
+  var m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v || ''), y = m ? +m[1] : 0, mo = m ? +m[2] : 0, d = m && m[3] ? +m[3] : 0;
+  var ny = new Date().getFullYear(), ys = []; for (var i = ny - 1; i <= ny + 3; i++) ys.push(i); if (y && ys.indexOf(y) < 0) ys.push(y);
+  var dim = mo ? new Date(y || ny, mo, 0).getDate() : 31, cls = 'inp sel' + (big ? ' lg' : '');
+  var S = function (part, opts, val, lab) { return '<select class="' + cls + ' ds-' + part + '" data-c="dsel" data-part="' + part + '" aria-label="' + lab + '"' + (!mo && part !== 'm' ? ' disabled' : '') + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+  var mos = [['', '일정 확인 필요']]; for (var k = 1; k <= 12; k++) mos.push([k, k + '월']);
+  var ds = [['', '일 미정']]; for (var j = 1; j <= dim; j++) ds.push([j, j + '일']);
+  return '<span class="dsel" data-a="noop" ' + attrs + '>' + S('y', ys.map(function (x) { return [x, x + '년']; }), y || ny, '년') + S('m', mos, mo || '', '월') + S('d', ds, d || '', '일') + '</span>';
+}
+function dselValue(box) {
+  var g = function (p) { var e = box.querySelector('.ds-' + p); return e ? e.value : ''; };
+  var mo = +g('m'); if (!mo) return '';
+  var y = +g('y') || new Date().getFullYear(), d = +g('d'), dim = new Date(y, mo, 0).getDate(); if (d > dim) d = dim;
+  return y + '-' + p2(mo) + (d ? '-' + p2(d) : '');
+}
+function splitQty(total, n) {
+  total = Math.max(0, parseInt(total, 10) || 0); n = Math.max(1, Math.min(20, parseInt(n, 10) || 1));
+  var b = Math.floor(total / n), r = total - b * n, out = [];
+  for (var i = 0; i < n; i++) out.push(total ? b + (i < r ? 1 : 0) : '');
+  return out;
+}
 
 /* ───────── 안건 ───────── */
 function isEsc(it) { return it.side === 'wait' && it.due && now() > it.due; }          // 기다리던 답이 기한을 넘김 → 내 차례로 넘어옴

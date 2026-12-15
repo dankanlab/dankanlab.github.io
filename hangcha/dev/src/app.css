@@ -408,3 +408,29 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .coaddrow{display:block;width:calc(100% - 24px);margin:10px 12px 14px;height:44px;border:1.5px dashed #B9C4D3;border-radius:10px;background:#fff;color:#1C46AE;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .coaddrow:hover{border-color:#2459D9;background:#F1F5FE}
 .linking .coaddrow{opacity:.25;pointer-events:none}
+/* 주문 · 분할 납품 회차 */
+.cdl2{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px}
+.lotq{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lotrows{display:flex;flex-direction:column;gap:6px}
+.lotrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lotrow b{width:30px;flex:none;font-size:15px}
+.dsel{display:inline-flex;gap:4px;flex:1;min-width:0}
+.dsel .inp{width:auto;flex:1 1 0;min-width:0;padding:0 4px}
+.dsel .ds-m{flex:1.6 1 0}
+.dsel .ds-d{flex:1.4 1 0}
+.dsel .inp:disabled{background:#F4F6F8;color:#9AA3AF}
+.bd tbody tr.lotr th,.bd tbody tr.lotr td{border-top-color:#EEF0F3}
+.bd tbody tr.lotr .cs{padding-left:18px;position:relative}
+.lotbar{position:absolute;left:4px;top:-6px;bottom:50%;width:10px;border-left:2px solid #CDD3DB;border-bottom:2px solid #CDD3DB;border-bottom-left-radius:6px}
+.foldb{display:inline-flex;margin-top:4px;padding:2px 8px;border-radius:6px;border:1px solid #CDD3DB;background:#fff;font-size:13px;color:#3F4753;cursor:pointer}
+.foldb:hover{background:#F1F4F8}
+.fsum{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.lr{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:8px;cursor:pointer;flex-wrap:wrap}
+.lr:hover{background:#F4F6F8}
+.lr .dsel{flex:1 1 220px;max-width:280px}
+.lr .dsel .inp{height:30px;font-size:13px}
+@media (max-width:700px){
+  .cdl2{grid-template-columns:1fr}
+  .lotrow .dsel{flex:1 1 100%;order:5}
+  .lotrow .btn{margin-left:auto}
+}

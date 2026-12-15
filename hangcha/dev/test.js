@@ -111,7 +111,7 @@ T['로그인 없이 쓰던 자료는 로그인할 때 합칠지 물음'] = async
   await h.page.click('.hd [data-a="menu"]:last-child'); await h.page.click('.menu [data-a="login"]');
   await h.page.waitForSelector('.dlg'); assert.ok(/합칠까/.test(await h.page.locator('.dlg').innerText()));
   await h.page.click('[data-a="adopt"]'); await h.page.waitForSelector('.bd tbody tr'); await h.page.clock.runFor(4000); await h.page.waitForTimeout(500); await h.page.clock.runFor(2000); await h.page.waitForTimeout(500);
-  assert.equal(h.remote().cases.length, 8);
+  assert.equal(h.remote().cases.length, 11);
   await h.close();
 };
 T['기다리던 답이 시간을 넘기면 내 차례로 넘어오고 제목에 숫자가 붙음'] = async () => {
@@ -136,7 +136,7 @@ T['내보낸 파일을 다른 브라우저에서 가져오면 그대로 보임']
   const b = await H.open({ mode: 'local', seed: 'empty', now: NOW, server: h.srv, browser: h.browser, google: h.G });
   const [fc] = await Promise.all([b.page.waitForEvent('filechooser'), b.page.click('[data-a="import"]')]);
   await fc.setFiles(f); await b.page.waitForSelector('.dlg'); await b.page.click('[data-a="importDo"][data-v="merge"]');
-  assert.equal(await b.page.locator('.bd tbody tr').count(), 8);
+  assert.equal(await b.page.locator('.bd tbody tr').count(), 11);
   assert.equal(await b.page.locator('.bd thead th').nth(2).innerText(), await h.page.locator('.bd thead th').nth(2).innerText());
   await h.close();
 };
