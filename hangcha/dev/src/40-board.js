@@ -76,7 +76,7 @@ function boardHtml() {
   cos.forEach(function (co) {
     var cs = casesOf(co.id, false);
     if (!cs.length) {
-      rows += '<tr class="first" data-a="caseNew" data-co="' + co.id + '"><th scope="row" style="text-align:left"><strong class="coname">' + esc(co.name) + '</strong></th><td colspan="4"><span class="none">건이 없어. 눌러서 건 추가</span></td></tr>';
+      rows += '<tr class="first" data-a="caseNew" data-co="' + co.id + '"><th scope="row" style="text-align:left"><strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '">+ 건 추가</button></th><td colspan="4"><span class="none">아직 건이 없어. 왼쪽 + 건 추가로 항차나 건을 넣어.</span></td></tr>';
       return;
     }
     cs.forEach(function (c, i) {
@@ -96,7 +96,8 @@ function boardHtml() {
     body = '<table class="bd"><thead><tr><th scope="col" style="width:11%">업체</th><th scope="col" style="width:17%">건</th>' +
       '<th scope="col" style="width:34%">내 차례 ' + meN + ' <span style="font-weight:400;color:#56606E">내가 움직일 것</span></th>' +
       '<th scope="col" style="width:34%">답 기다림 ' + waitN + ' <span style="font-weight:400;color:#56606E">상대가 움직일 것</span></th>' +
-      '<th scope="col" style="width:4%;text-align:right">끝</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      '<th scope="col" style="width:4%;text-align:right">끝</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<button class="coaddrow" data-a="coNew">+ 업체 추가</button>';
   }
   dues.sort(function (a, b) { return a.it.due - b.it.due; });
   var n = now(), strip = dues.slice(0, 6).map(function (d) {

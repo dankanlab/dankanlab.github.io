@@ -405,3 +405,6 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .home:hover{background:#F0F3F7}
 .logo{width:28px;height:28px;flex:none}
 @media (max-width:700px){.logo{width:24px;height:24px}}
+.coaddrow{display:block;width:calc(100% - 24px);margin:10px 12px 14px;height:44px;border:1.5px dashed #B9C4D3;border-radius:10px;background:#fff;color:#1C46AE;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.coaddrow:hover{border-color:#2459D9;background:#F1F5FE}
+.linking .coaddrow{opacity:.25;pointer-events:none}

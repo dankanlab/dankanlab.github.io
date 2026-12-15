@@ -69,6 +69,7 @@ function headerHtml() {
     '<span class="mut s14 nw hexp">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
     '<button class="btn hx" data-a="export">내보내기</button>' +
     '<button class="btn hx" data-a="tplEdit">단계 수정</button>' +
+    '<button class="btn hx" data-a="coNew">업체 추가</button>' +
     '<button class="btn" data-a="caseNew">건 추가</button>' +
     '<button class="btn pri hx" data-a="mailOpen">메일 붙이기</button>' +
     '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
@@ -85,7 +86,7 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
-    '<button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
+    '<button class="mob" data-a="coNew">업체 추가</button><button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
     '<button data-a="install">앱으로 설치 (주소창 없이 열기)</button>' +
     '<button data-a="companies">업체 관리</button>' +
     '<button data-a="import">파일에서 가져오기</button>' +

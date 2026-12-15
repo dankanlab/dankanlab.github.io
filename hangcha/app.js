@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":19};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":20};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -614,6 +614,7 @@ function headerHtml() {
     '<span class="mut s14 nw hexp">' + (ex ? '마지막 내보내기 ' + fmtMD(ex) : '내보낸 적 없음') + '</span>' +
     '<button class="btn hx" data-a="export">내보내기</button>' +
     '<button class="btn hx" data-a="tplEdit">단계 수정</button>' +
+    '<button class="btn hx" data-a="coNew">업체 추가</button>' +
     '<button class="btn" data-a="caseNew">건 추가</button>' +
     '<button class="btn pri hx" data-a="mailOpen">메일 붙이기</button>' +
     '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
@@ -630,7 +631,7 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
-    '<button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
+    '<button class="mob" data-a="coNew">업체 추가</button><button class="mob" data-a="mailOpen">메일 붙이기</button><button class="mob" data-a="tplEdit">단계 수정</button>' +
     '<button data-a="install">앱으로 설치 (주소창 없이 열기)</button>' +
     '<button data-a="companies">업체 관리</button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
@@ -829,7 +830,7 @@ function boardHtml() {
   cos.forEach(function (co) {
     var cs = casesOf(co.id, false);
     if (!cs.length) {
-      rows += '<tr class="first" data-a="caseNew" data-co="' + co.id + '"><th scope="row" style="text-align:left"><strong class="coname">' + esc(co.name) + '</strong></th><td colspan="4"><span class="none">건이 없어. 눌러서 건 추가</span></td></tr>';
+      rows += '<tr class="first" data-a="caseNew" data-co="' + co.id + '"><th scope="row" style="text-align:left"><strong class="coname">' + esc(co.name) + '</strong><button class="coadd" data-a="caseNew" data-co="' + co.id + '">+ 건 추가</button></th><td colspan="4"><span class="none">아직 건이 없어. 왼쪽 + 건 추가로 항차나 건을 넣어.</span></td></tr>';
       return;
     }
     cs.forEach(function (c, i) {
@@ -849,7 +850,8 @@ function boardHtml() {
     body = '<table class="bd"><thead><tr><th scope="col" style="width:11%">업체</th><th scope="col" style="width:17%">건</th>' +
       '<th scope="col" style="width:34%">내 차례 ' + meN + ' <span style="font-weight:400;color:#56606E">내가 움직일 것</span></th>' +
       '<th scope="col" style="width:34%">답 기다림 ' + waitN + ' <span style="font-weight:400;color:#56606E">상대가 움직일 것</span></th>' +
-      '<th scope="col" style="width:4%;text-align:right">끝</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      '<th scope="col" style="width:4%;text-align:right">끝</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<button class="coaddrow" data-a="coNew">+ 업체 추가</button>';
   }
   dues.sort(function (a, b) { return a.it.due - b.it.due; });
   var n = now(), strip = dues.slice(0, 6).map(function (d) {
@@ -1522,6 +1524,7 @@ function modalHtml() {
   if (m.type === 'adopt') return dlg('이 PC에 있던 자료를 합칠까?', '<p>로그인하기 전에 이 PC에만 저장해 둔 건이 ' + m.n + '개 있어. 지금 로그인한 계정 자료에 합치면 다른 기기에서도 보여.</p>', '<button class="btn sp" data-a="closeModal">그냥 두기</button><button class="btn pri" data-a="adopt">합치기</button>');
   if (m.type === 'case') return caseDlgHtml(m);
   if (m.type === 'cos') return cosDlgHtml(m);
+  if (m.type === 'coNew') return '<div class="ov" data-a="ovClick"><div class="dlg" role="dialog" aria-modal="true" aria-label="업체 추가"><div class="dlg-h"><h2>업체 추가</h2><button class="btn txt sp" data-a="closeModal">닫기</button></div><div class="dlg-b">' + fld('업체 이름', '<input type="text" class="inp lg" data-fk="coNewName" data-m="modal.name" data-e="coNewSave" value="' + esc(m.name || '') + '" placeholder="예: 업체 C">') + (m.err ? '<span class="chip red">' + esc(m.err) + '</span>' : '') + '<span class="mut s14">만들면 전체 판 맨 아래에 생겨. 그 옆 + 건 추가로 항차나 건을 넣으면 돼.</span></div><div class="dlg-f"><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="coNewSave">만들기</button></div></div></div>';
   if (m.type === 'settings') return dlg('우리 회사 메일 주소', fld('우리 회사 메일 주소의 @ 뒷부분', '<input type="text" class="inp lg" data-fk="own" data-m="modal.own" data-e="settingsSave" value="' + esc(m.own) + '" placeholder="예: mycompany.com">', '메일 붙이기에서 내부 메일과 고객 메일을 가를 때 써. 여러 개면 쉼표로 나눠.'), '<button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="settingsSave">저장</button>');
   if (m.type === 'import') return dlg('파일에서 가져오기', '<p>파일 안에 업체 ' + m.n.co + '곳, 건 ' + m.n.cs + '개, 안건 ' + m.n.it + '개, 기록 ' + m.n.lg + '줄이 있어.</p><p class="mut">합치기는 지금 자료를 그대로 두고 파일 내용을 더해. 같은 줄은 더 나중에 고친 쪽이 남아.</p><p class="mut">통째로 바꾸기는 지금 자료를 지우고 파일 내용만 남겨. 바로 되돌리기로 취소할 수 있어.</p>', '<button class="btn danger" data-a="importDo" data-v="replace">통째로 바꾸기</button><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="importDo" data-v="merge">합치기</button>');
   if (m.type === 'log') return logDlgHtml(m);
@@ -1884,6 +1887,18 @@ ACT.mailSave = function () {
       if (r.addItem) newItem(r.caseId, 'me', (r.from === 'cu' ? '내부 공유: ' : '회신: ') + title, { stepId: r.stepId || '', noParse: true });
     });
   }, '메일 ' + rows.length + '통을 붙였어');
+};
+
+/* 업체 추가: 이름 하나만 쓰면 끝 */
+ACT.coNew = function () { closeFloat(); ui.modal = { type: 'coNew', name: '' }; ui.focus = 'coNewName'; render(); };
+ACT.coNewSave = ENT.coNewSave = function () {
+  var m = ui.modal; if (!m || m.type !== 'coNew') return;
+  var name = (m.name || '').trim(); if (!name) { m.err = '업체 이름을 써줘.'; ui.focus = 'coNewName'; render(); return; }
+  var ex = companies().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  if (ex) { m.err = '이미 있는 업체야.'; ui.focus = 'coNewName'; render(); return; }
+  ui.modal = null;
+  change(function () { put('companies', { id: uid(), name: name, order: companies().length + 1, domains: '' }); }, '업체를 만들었어: ' + name);
+  setTimeout(function () { var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = b.scrollHeight; }, 50);
 };
 
 /* ───────── 시작 ───────── */
