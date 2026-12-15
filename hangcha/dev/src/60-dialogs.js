@@ -16,6 +16,7 @@ function modalHtml() {
   if (m.type === 'log') return logDlgHtml(m);
   if (m.type === 'tpl') return tplDlgHtml(m);
   if (m.type === 'mail') return mailDlgHtml(m);
+  if (m.type === 'people') return peopleDlgHtml();
   return '';
 }
 ACT.adopt = function () { ui.modal = null; adoptLocal(); };

@@ -114,6 +114,7 @@ function menuHtml() {
     '<hr><button data-a="mailOpen">메일 붙이기 <span class="mut">제목으로 건을 찾아 붙임</span></button>' +
     '<button data-a="caseNew">건 추가 <span class="mut">업체 골라서</span></button>' +
     '<button data-a="coNew">업체 추가</button>' +
+    '<button data-a="people">사람 목록 <span class="mut">담당자 이름 · 부서</span></button>' +
     '<button data-a="companies">업체 관리 <span class="mut">이름 · 순서 · 메일 주소</span></button>' +
     '<button data-a="tplEdit">단계 수정 <span class="mut">단계 틀</span></button>' +
     '<button data-a="settings">설정 <span class="mut">항공 · 해운 걸리는 날</span></button>' +
@@ -152,6 +153,7 @@ document.addEventListener('click', function (e) {
   var wasEdit = false;
   if (ui.waitPick && !t.closest('.lwait')) { ui.waitPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.mailIt && !t.closest('.mbox,.lmail')) { ui.mailIt = ''; if (!t.closest('[data-a]')) { render(); return; } }
+  if ((ui.pPick || ui.howPick) && !t.closest('.pbox,.pw')) { ui.pPick = ''; ui.howPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.coAdd && !t.closest('.coadd2')) { ui.coAdd = false; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
@@ -198,6 +200,7 @@ document.addEventListener('keydown', function (e) {
     if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.editCase) { ui.editCase = ''; render(); return; }
     if (ui.coAdd) { ui.coAdd = false; render(); return; }
+    if (ui.pPick || ui.howPick) { ui.pPick = ''; ui.howPick = ''; render(); return; }
     if (ui.mailIt) { ui.mailIt = ''; render(); return; }
     if (ui.waitPick) { ui.waitPick = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }

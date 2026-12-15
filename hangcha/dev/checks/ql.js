@@ -14,7 +14,7 @@ const H = require('/home/user/dankanlab.github.io/hangcha/dev/harness.js');
   await p.waitForTimeout(200);
   const refBefore = await p.locator('tr[data-id="t1"] td[data-side="wait"] .ln',{hasText:'답A'}).getAttribute('class');
   // hover minus delete 하나
-  const ln = cell.locator('.ln',{hasText:'하나'}); await ln.hover(); await ln.locator('.qdel').click(); await p.waitForTimeout(250);
+  const ln = cell.locator('.ln',{hasText:'하나'}); await ln.hover(); await ln.locator('.xdel').click(); await p.waitForTimeout(250);
   const refAfter = await p.locator('tr[data-id="t1"] td[data-side="wait"] .ln',{hasText:'답A'}).getAttribute('class');
   console.log('ref before', refBefore, 'after', refAfter, 'lines', await L());
   await p.keyboard.press('Control+z'); await p.waitForTimeout(200);

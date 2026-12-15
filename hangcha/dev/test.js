@@ -434,7 +434,7 @@ T['건 줄: 올리면 ✕로 바로 지우고 Ctrl+Z로 살림, 고른 줄은 �
   assert.equal(await p.locator('tr.sel').count(), 0);
   await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);   // 줄 빈 자리는 고르지 않음
   assert.equal(await p.locator('tr.sel').count(), 0);
-  await p.locator('tr[data-id="b2"]').hover(); await p.locator('tr[data-id="b2"] .cdel').click(); await p.waitForTimeout(150);
+  await p.locator('tr[data-id="b2"]').hover(); await p.locator('tr[data-id="b2"] td:first-child > .xdel').click(); await p.waitForTimeout(150);
   assert.equal(await p.locator('.ov').count(), 0);
   assert.equal(await p.locator('tr[data-id="b2"]').count(), 0);
   await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
@@ -562,6 +562,31 @@ T['머리 정리: 오른쪽 위 건 추가 · 메일 붙이기 없음, 업체 �
   await p.locator('.cohr .coadd').first().click(); await p.keyboard.type('PO 9'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
   assert.match(await p.locator('.bd tbody tr[data-a="select"]').first().innerText(), /PO 9/);
   await p.click('.bd thead .coplus'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.coinp').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['사람 목록: 회신 대기 줄에 담당자를 한 번 적으면 다음엔 치는 순간 뜨고, 부서는 한 곳에서 고치면 다 바뀌고, 방식 딱지도 그 자리에서'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const l1 = p.locator('td.c-in .ln').first(), l2 = p.locator('td.c-in .ln').nth(1);
+  await l1.hover(); await l1.locator('.who').click(); assert.equal(await p.locator('.ov').count(), 0);   // 창 없이 줄 밑에
+  await p.keyboard.type('김철수/구매팀'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  assert.equal((await l1.locator('.who.on').innerText()).trim(), '김철수 · 구매팀');
+  await l2.hover(); await l2.locator('.who').click(); await p.keyboard.type('철');
+  assert.match(await p.locator('#plist').innerText(), /김철수/);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  assert.equal((await l2.locator('.who.on').innerText()).trim(), '김철수 · 구매팀');
+  // 고객 칸에선 우리 회사 사람이 안 뜸
+  const c1 = p.locator('td.c-cu .ln').first(); await c1.hover(); await c1.locator('.who').click(); await p.keyboard.type('김');
+  assert.doesNotMatch(await p.locator('#plist').innerText(), /김철수/); await p.keyboard.press('Escape');
+  // 방식
+  await l1.hover(); await l1.locator('.how').click(); await p.locator('.hopt[data-v="pum"]').click(); await p.waitForTimeout(100);
+  assert.equal((await l1.locator('.how.on').innerText()).trim(), '품의');
+  // 부서를 사람 목록에서 고치면 두 줄 다 바뀜
+  await p.click('.hd [data-a="menu"]:last-child'); await p.click('.menu [data-a="people"]');
+  await p.fill('[data-c="pDept"]', '전략구매팀'); await p.keyboard.press('Tab'); await p.click('.dlg [data-a="closeModal"] >> nth=0');
+  assert.deepEqual((await p.locator('td.c-in .who.on').allInnerTexts()).map(x => x.trim()), ['김철수 · 전략구매팀', '김철수 · 전략구매팀']);
+  await p.reload(); await p.waitForSelector('.bd');
+  assert.equal(await p.locator('td.c-in .who.on').count(), 2); assert.equal(await p.locator('td.c-in .how.on').count(), 1);
   assert.deepEqual(h.errors, []); await h.close();
 };
 

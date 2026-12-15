@@ -114,7 +114,7 @@ function lineHtml(it, where, num) {
   if (s === 'wait' || (s === 'done' && it.prev === 'wait')) txt = txt.replace(/^\[답변대기\]\s*/, '');
   /* 누구 답인지 안 정한 옛 줄: 어림한 칸에 두고, 고객 / 내부 단추로 확정 */
   var wtag = s === 'wait' && it.who !== 'cu' && it.who !== 'in' ? '<span class="wq" title="누구 답을 기다리는지 아직 안 정한 줄이야. 눌러서 정하면 그 칸으로 가">누구 답?</span><button type="button" class="lwait cu" data-a="whoSet" data-who="cu" data-id="' + it.id + '">고객</button><button type="button" class="lwait in" data-a="whoSet" data-who="in" data-id="' + it.id + '">내부</button>' : '';
-  h += (num ? '<span class="ino">' + num + '</span>' : '') + '<span class="tx" title="' + txt + ' · 눌러서 바로 고치기">' + txt + '</span>' + wtag;
+  h += (num ? '<span class="ino">' + num + '</span>' : '') + '<span class="tx" title="' + txt + ' · 눌러서 바로 고치기">' + txt + '</span>' + wtag + pwHtml(it);
   var nMail = itemMails(it).length;
   var hasWait = liveKids(it).some(function (k) { return showSide(IX.item[k]) === 'wait'; });
   /* 내 차례 → 답 기다림으로 넘기기: 방향이 곧 칸 (왼쪽 = 고객 칸, 오른쪽 = 내부 칸). 이 일은 끝으로, 그 칸에 화살표로 이어진 줄이 생김 */
@@ -128,8 +128,8 @@ function lineHtml(it, where, num) {
     else qa += (isSub || it.parent ? '' : Q('addSub', '+하위', '하위: 이 일의 한 조각을 밑에 붙여')) + Q('addReply', '+답', '답 기다림: 이 일에 대해 기다릴 답을 답 기다림 칸에 바로 써. 자동으로 이어져');
   }
   qa += '<button class="qi" data-a="itemMore" data-id="' + it.id + '" title="자세히: 기한 · 누구 답 · 기록 · 연결" aria-label="자세히">' + ICO.more + '</button>' +
-    (TOUCH ? '' : '<button class="qi qdel" data-a="itDelete" data-id="' + it.id + '" title="삭제 (Ctrl+Z로 되돌리기)" aria-label="삭제">' + ICO.x + '</button>');
-  return h + '<span class="meta"><span class="chips">' + chips + '</span><span class="qa">' + qa + '</span></span></div>' + (ui.mailIt === it.id ? mailBoxHtml(it) : '') + (open ? itemCardHtml(it, IX.cs[it.caseId]) : '');   // 자세히 카드는 줄 바로 밑에 (오른쪽 창 없음)
+    '';
+  return h + '<span class="meta"><span class="chips">' + chips + '</span><span class="qa">' + qa + '</span></span>' + (TOUCH ? '' : '<button class="xdel" data-a="itDelete" data-id="' + it.id + '" title="삭제 (Ctrl+Z로 되돌리기)" aria-label="삭제">' + ICO.x + '</button>') + '</div>' + (ui.mailIt === it.id ? mailBoxHtml(it) : '') + pwBoxHtml(it) + (open ? itemCardHtml(it, IX.cs[it.caseId]) : '');   // 자세히 카드는 줄 바로 밑에 (오른쪽 창 없음)
 }
 /* ───────── 안건마다 메일 붙이기: 줄의 ✉ 단추 → 줄 바로 밑에 붙여넣는 칸 (창 없음). 붙여넣는 순간 저장 ───────── */
 function itemMails(it) { return logsOf(it.caseId).filter(function (l) { return l.itemId === it.id && l.from !== 'sys' && !l.del; }).sort(function (a, b) { return a.t - b.t; }); }
@@ -251,8 +251,8 @@ function boardHtml() {
         '<button type="button" class="ctool" data-a="factOpen" data-case="' + c.id + '" title="고정 메모: ETA · 품번 · 담당자 · END USER처럼 이 건에서 계속 볼 것">메모</button>' +
         '<button type="button" class="ctool' + (anyNote(c) ? ' has' : '') + '" data-a="efOpen" data-case="' + c.id + '" data-k="note" title="노트: 우리 쪽 · 고객 쪽 이야기를 길게 적어 두는 곳' + (anyNote(c) ? ' (적은 것 있음)' : '') + '">노트' + (anyNote(c) ? '<i class="nd"></i>' : '') + '</button>' +
         '<button type="button" class="ctool" data-a="caseWork" data-id="' + c.id + '" title="건 작업판에서 이 건의 단계 · 안건 · 기록 · 노트를 한꺼번에 크게 보기">자세히</button>' +
-        (TOUCH ? '' : '<button type="button" class="ctool cdel" data-a="caseDelQuick" data-id="' + c.id + '" title="이 줄 지우기 (Ctrl+Z로 되돌리기)" aria-label="이 줄 지우기">' + ICO.x + '</button>') + '</span>' + efsHtml(c) + '</div>') +
-        (folded ? '' : euHtml(c) + factsBoardHtml(c)) + '</div></div></td>' +
+        '</span>' + efsHtml(c) + '</div>') +
+        (folded ? '' : euHtml(c) + factsBoardHtml(c)) + '</div></div>' + (TOUCH ? '' : '<button type="button" class="xdel" data-a="caseDelQuick" data-id="' + c.id + '" title="이 줄 지우기 (Ctrl+Z로 되돌리기)" aria-label="이 줄 지우기">' + ICO.x + '</button>') + '</td>' +
         (fs ? '<td colspan="3" class="cell" data-a="fold" data-id="' + c.id + '">' + sumChips(fs) + '</td>' : cellHtml(c, 'cu', ci.cu, ci.cuDone, !c.closed) + cellHtml(c, 'me', ci.me, ci.meDone, !c.closed) + cellHtml(c, 'in', ci.inn, ci.inDone, !c.closed)) +
         '</tr>';
     });

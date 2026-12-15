@@ -29,7 +29,7 @@ function clone(o) { return JSON.parse(JSON.stringify(o)); }
 /* ───────── 자료 구조 ─────────
  * doc = { v, companies[], templates[], cases[], items[], logs[], meta[] }
  * 모든 줄(record)은 id, u(고친 시각), del(지움 표시)을 가져. 기기끼리 합칠 때 줄마다 u가 큰 쪽이 이겨. */
-var COLLS = ['companies', 'templates', 'cases', 'items', 'logs', 'notes', 'meta'];
+var COLLS = ['companies', 'templates', 'cases', 'items', 'logs', 'notes', 'meta', 'people'];
 var KINDS = [
   { k: 'voy', name: '주문', hint: '스팟 주문. 몇 번에 나눠 보낼지 쓰면 회차마다 따로 줄이 생겨 (회차마다 안건 · 단계 · 기록 따로)', tpl: 'tpl-order' },
   { k: 'past', name: '지난 납품 건', hint: '이미 납품한 것의 수리 · 부품 · 보증', tpl: '' },
@@ -60,7 +60,7 @@ function defaultTemplates() {
   ];
 }
 function emptyDoc() {
-  return { v: 1, companies: [], templates: defaultTemplates(), cases: [], items: [], logs: [], notes: [], meta: [{ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }] };
+  return { v: 1, companies: [], templates: defaultTemplates(), cases: [], items: [], logs: [], notes: [], meta: [{ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }], people: [] };
 }
 function normDoc(d) {
   var o = { v: 1 };
@@ -100,7 +100,8 @@ function purge(d) {
 var doc = emptyDoc();
 var IX = {};
 function reindex() {
-  IX = { company: {}, tpl: {}, cs: {}, item: {}, itemsBy: {}, logsBy: {}, note: {} };
+  IX = { company: {}, tpl: {}, cs: {}, item: {}, itemsBy: {}, logsBy: {}, note: {}, person: {} };
+  (doc.people || []).forEach(function (r) { if (!r.del) IX.person[r.id] = r; });
   doc.companies.forEach(function (r) { if (!r.del) IX.company[r.id] = r; });
   doc.templates.forEach(function (r) { if (!r.del) IX.tpl[r.id] = r; });
   doc.cases.forEach(function (r) { if (!r.del && IX.company[r.companyId]) IX.cs[r.id] = r; });

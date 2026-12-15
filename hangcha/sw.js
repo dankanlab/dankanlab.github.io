@@ -1,6 +1,6 @@
 // 앱 껍데기(화면 파일·글꼴·아이콘)만 저장해 두는 작은 일꾼. 자료는 여기 안 거쳐.
-var C = 'hc-shell-v40';
-var FILES = ['./', 'index.html', 'app.js?v=40', 'app.css?v=40', 'manifest.webmanifest', 'fonts/PretendardVariable.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
+var C = 'hc-shell-v41';
+var FILES = ['./', 'index.html', 'app.js?v=41', 'app.css?v=41', 'manifest.webmanifest', 'fonts/PretendardVariable.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   // 같은 주소를 쓰는 다른 앱의 저장분은 건드리지 않고, 이 앱의 옛 것만 지움
