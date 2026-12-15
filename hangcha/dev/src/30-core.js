@@ -1,7 +1,7 @@
 /* ───────── 화면 상태 ───────── */
 var ui = { tab: 'board', sel: '', add: null, openItem: '', showDone: false, selStep: '', logFilter: 'all', modal: null, menu: false, pop: null, logAdd: { from: 'memo', text: '' }, showClosed: false };
 var rendering = false, pendingRender = false, lastKey = 0, composing = false;
-(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; ui.coFold = s.coFold && typeof s.coFold === 'object' ? s.coFold : {}; ui.zoom = +s.zoom || 0; } })();
+(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; ui.coFold = s.coFold && typeof s.coFold === 'object' ? s.coFold : {}; ui.zoom = +s.zoom || 0; } })();
 function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab, fold: ui.fold || {}, coFold: ui.coFold || {}, zoom: ui.zoom || 0 }); }
 function typing() {
   var a = document.activeElement;
@@ -76,8 +76,8 @@ function render() {
   if (fl && flipPlay(root, fl)) setTimeout(drawLinks, 230);
 }
 /* 접기 · 펴기 · 옮기기 때 줄들이 순간 이동하지 않고 스르륵 (FLIP: 그리기 전 자리 → 새 자리로 0.2초) */
-var FLIP_SEL = '.bd tbody tr[data-id], .bd .ln[data-id]';
-function flipKey(el) { return (el.tagName === 'TR' ? (el.classList.contains('cohr') ? 'c' : 'r') : 'l') + el.getAttribute('data-id'); }
+var FLIP_SEL = '.bd .crow[data-id], .bd .cohr[data-id], .bd .ln[data-id]';
+function flipKey(el) { return (el.classList.contains('cohr') ? 'c' : el.classList.contains('crow') ? 'r' : 'l') + el.getAttribute('data-id'); }
 function flipMeasure(root) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
   var m = {}; [].forEach.call(root.querySelectorAll(FLIP_SEL), function (el) { m[flipKey(el)] = el.getBoundingClientRect().top; }); return m;
@@ -87,7 +87,7 @@ function flipPlay(root, fl) {
   [].forEach.call(root.querySelectorAll(FLIP_SEL), function (el) {
     var top = el.getBoundingClientRect().top, k = flipKey(el), old = fl[k];
     if (old == null) { if (top < vh + 40 && top > -400) el.classList.add('flin'); return; }
-    var dy = old - top, tr = el.tagName === 'TR' ? null : el.closest('tr');
+    var dy = old - top, tr = el.classList.contains('ln') ? el.closest('.crow') : null;
     if (tr) dy -= trDy.get(tr) || 0; else trDy.set(el, dy);
     if (Math.abs(dy) < 1 || (top > vh + 40 && old > vh + 40)) return;
     el.style.transition = 'none'; el.style.transform = 'translateY(' + dy / z + 'px)'; moved.push(el);
@@ -103,7 +103,7 @@ function flipPlay(root, fl) {
 /* 고치는 칸은 글 전체가 줄바꿈돼 한 번에 보이게: 글 길이만큼 높이를 늘림 (옆으로 스크롤 X) */
 function autoH(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
 function oneLine(v) { return (v || '').replace(/\s*\n\s*/g, ' ').trim(); }
-function appHtml() { return !mode ? loginHtml() : headerHtml() + barsHtml() + (ui.tab === 'work' ? workHtml() : boardHtml()) + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : ''); }
+function appHtml() { return !mode ? loginHtml() : headerHtml() + barsHtml() + boardHtml() + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : ''); }
 var lastHtml = '';
 /* 시간이 흘러서 다시 그릴 때: 쓰는 중이면 미루고, 바뀐 게 없으면 화면을 건드리지 않음 */
 function later() { if (typing()) pendingRender = true; else if (appHtml() !== lastHtml) render(); }
@@ -120,10 +120,8 @@ var LOGO = '<svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect wid
 function headerHtml() {
   var n = new Date(now());
   return '<header class="hd"><button class="home" data-a="home" title="처음 화면으로" aria-label="승훈스 진행사항, 처음 화면으로">' + LOGO + '<h1>승훈스 진행사항</h1></button>' +
-    '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
-    '<span class="hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
     '<div class="hr"><span id="sync">' + syncHtml() + '</span>' +
-    zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" title="업체 추가 · 단계 수정 · 내보내기 · 설정">더보기</button></div></header>';
+    zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" title="더보기">더보기</button></div></header>';
 }
 function barsHtml() {
   var h = '';
@@ -138,13 +136,11 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
-    '<hr><button data-a="mailOpen">메일 붙이기 <span class="mut">제목으로 건을 찾아 붙임</span></button>' +
-    '<button data-a="caseNew">건 추가 <span class="mut">업체 골라서</span></button>' +
+    '<hr>' +
+    '<button data-a="caseNew">건 추가</button>' +
     '<button data-a="coNew">업체 추가</button>' +
-    '<button data-a="people">사람 목록 <span class="mut">담당자 이름 · 부서</span></button>' +
-    '<button data-a="companies">업체 관리 <span class="mut">이름 · 순서 · 메일 주소</span></button>' +
-    '<button data-a="tplEdit">단계 수정 <span class="mut">단계 틀</span></button>' +
-    '<button data-a="settings">설정 <span class="mut">항공 · 해운 걸리는 날</span></button>' +
+    '<button data-a="people">사람 목록</button>' +
+    '<button data-a="companies">업체 관리</button>' +
     '<hr><button data-a="export">파일로 내보내기 <span class="mut">' + (ex ? '마지막 ' + fmtMD(ex) : '내보낸 적 없음') + '</span></button>' +
     '<button data-a="import">파일에서 가져오기</button>' +
     '<button data-a="install">앱으로 설치 <span class="mut">주소창 없이 열기</span></button>' +
@@ -154,7 +150,7 @@ function menuHtml() {
 function loginHtml() {
   var err = ui.loginErr ? '<div class="chip red err">' + esc(ui.loginErr) + '</div>' : '';
   return '<div class="login"><div class="bx"><h1>' + LOGO + '승훈스 진행사항</h1>' +
-    '<p class="mut">업체별 건마다 내 차례와 답 기다림을 한 화면에서 챙기는 판이야.</p>' + err +
+    '<p class="mut">업체별 건마다 내 차례와 회신 대기를 한 화면에서 챙기는 판이야.</p>' + err +
     '<button class="btn pri" data-a="login">구글로 로그인</button>' +
     '<p class="tip">자료는 네 구글 드라이브의 숨은 앱 폴더와 이 브라우저에만 저장돼. 다른 서버로는 안 보내.</p>' +
     '<p class="tip">처음 로그인할 때 \'확인되지 않은 앱\' 화면이 나오면 고급 → 이동을 누르면 돼. 구글 심사를 안 받은 개인 앱이라 나오는 화면이야.</p>' +
@@ -187,7 +183,7 @@ document.addEventListener('click', function (e) {
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
   if (!el) { if (blankHit(t)) clearSel(); return; }   // 빈 자리(판 안·밖 어디든) → 고른 줄 풀기
-  if (el.tagName === 'TR' && el.getAttribute('data-a') === 'select') { if (blankHit(t, true)) clearSel(); return; }   // 줄의 빈 자리는 고르지 않고 풀기만 (고르기는 이름을 눌러서)
+  if (el.classList.contains('crow') && el.getAttribute('data-a') === 'select') { if (blankHit(t, true)) clearSel(); return; }   // 줄의 빈 자리는 고르지 않고 풀기만 (고르기는 이름을 눌러서)
   var fn = ACT[el.getAttribute('data-a')];
   if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
   if (wasEdit && document.querySelector('.tedit,.cedit')) render();   // 다른 곳을 누르면 고치던 칸은 그대로 확정되고 닫힘
@@ -319,7 +315,7 @@ ACT.install = function () {
 
 /* 이름(로고)을 누르면 처음 화면: 전체 판, 고른 건·펼친 칸·연결 모드·쓰기 칸 모두 닫음 */
 ACT.home = function () {
-  closeFloat(); ui.tab = 'board'; ui.sel = ''; ui.openItem = ''; ui.drawer = false; ui.add = null; ui.linkFrom = ''; ui.modal = null; ui.sideTab = 'items';
+  closeFloat(); ui.tab = 'board'; ui.co = ''; ui.sel = ''; ui.openItem = ''; ui.drawer = false; ui.add = null; ui.linkFrom = ''; ui.modal = null; ui.sideTab = 'items';
   saveUi(); render();
   var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = 0; window.scrollTo(0, 0);
 };
@@ -339,6 +335,7 @@ ACT.zoomAuto = function () { ui.zoom = 0; saveUi(); applyZoom(); render(); };
 /* 전체 판을 몇 단으로 나눌지: 넓은 화면(QHD · 4K)은 업체를 2~3단으로 나란히 놓아 한 화면에 더 많이 보이게 */
 var COL_MIN = 1320;   // 한 단 = 건 칸 + 고객 답 · 내 차례 · 내부 답 세 칸
 function boardCols() {
+  return 1;   // 업체를 여러 단으로 나누던 것은 뺌 (왼쪽 목록 + 한 단)
   var w = window.innerWidth; if (w <= 1700) return 1;
   var avail = w / curZoom() - 40;   // 오른쪽 창이 없어서 판이 화면 전체 폭을 씀
   return Math.max(1, Math.min(3, Math.floor(avail / COL_MIN)));

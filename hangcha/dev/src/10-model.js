@@ -234,8 +234,9 @@ function splitQty(total, n) {
 }
 
 /* ───────── 안건 ───────── */
-function isEsc(it) { return it.side === 'wait' && it.due && now() > it.due; }          // 기다리던 답이 기한을 넘김 → 내 차례로 넘어옴
-function isLate(it) { return it.side !== 'done' && it.due && now() > it.due; }
+function isEsc(it) { return false; }   // 후속 알림(기한 지나면 내 차례로)은 뺌. 옛 자료의 due는 그대로 두고 안 씀
+function isEscOld(it) { return it.side === 'wait' && it.due && now() > it.due; }          // 기다리던 답이 기한을 넘김 → 내 차례로 넘어옴
+function isLate(it) { return false; }
 function showSide(it) { return it.side === 'done' ? 'done' : (it.side === 'me' || isEsc(it)) ? 'me' : 'wait'; }
 /* 칸: 'me'(내 차례) | 'cu'(고객 회신 대기) | 'in'(내부 회신 대기).
  * 누구 답인지 안 정한 옛 줄(it.who 빔)은 글을 보고 어림함: '내부'나 직함이 있으면 내부, 아니면 고객. 줄의 고객 / 내부 단추로 확정 */
@@ -255,6 +256,7 @@ function dueFromKind(k) {
 }
 /* 기한 딱지: {label, cls} 또는 null */
 function dueChip(it) {
+  return null;
   var n = now();
   if (it.side === 'done') return null;
   if (!it.due) {
@@ -313,10 +315,11 @@ function parseFact(t) {
   for (var i = 0; i < ls.length; i++) if (t.length > ls[i].length + 1 && t.slice(0, ls[i].length).toLowerCase() === ls[i].toLowerCase() && t.charAt(ls[i].length) === ' ') return { k: ls[i], v: t.slice(ls[i].length + 1).trim() };
   return { k: '', v: t };
 }
-function isDim(c, ci) { return stageState(c) !== 'doing' && !ci.me.length && !ci.wait.length; }
+function isDim(c, ci) { return false; }
 
 /* 글에서 날짜·시간 읽기: "수주검토 회의 내일 10:30" → {text:'수주검토 회의', due, day} */
 function parseDue(text) {
+  return null;   // 글에서 날짜를 읽어 기한으로 잡던 것: 기한을 빼면서 끔
   var n = now(), t = text, date = null, time = null, m;
   m = /(^|\s)(오늘|내일|모레)(?=\s|$)/.exec(t);
   if (m) { date = d0(n) + { '오늘': 0, '내일': 1, '모레': 2 }[m[2]] * DAY; t = t.replace(m[0], ' '); }

@@ -68,7 +68,7 @@ async function open(o) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1920, height: 1080 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul', acceptDownloads: true });
   const G = o.google || fakeGoogle();
   await ctx.route(/https:\/\/(accounts\.google\.com|www\.googleapis\.com|oauth2\.googleapis\.com)\//, G.handle);
-  const page = await ctx.newPage(), errors = [];
+  const page = await ctx.newPage(), errors = []; if (process.env.HC_TO) page.setDefaultTimeout(+process.env.HC_TO);
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   if (o.now) await page.clock.install({ time: new Date(o.now) });
