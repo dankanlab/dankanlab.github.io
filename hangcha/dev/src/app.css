@@ -501,3 +501,29 @@ tr.cfold td.cell{cursor:pointer}
 .dmore:hover{background:#E6EAEF}
 .pop .pdel{color:#C62828;border-top:1px solid #E2E6EB}
 .pop .pdel .mut{font-size:12px;font-weight:400}
+.qline{display:block;width:100%;height:24px;margin-top:2px;padding:0 6px;border:1px solid transparent;border-radius:6px;background:transparent;font-size:14px;color:#15181D}
+.qline::placeholder{color:#B3BAC4}
+.cell:hover .qline{border-color:#E2E6EB;background:#fff}
+.cell:hover .qline::placeholder{color:#7A828E}
+.qline:focus{outline:0;border-color:#2459D9;background:#fff;box-shadow:0 0 0 2px #D6E2FB}
+.qa .qdel{color:#C62828;font-weight:700}
+.seg button{white-space:nowrap}
+@media (max-width:1750px){.hdate{display:none}}
+@media (max-width:1400px){.hexp{display:none}}
+/* 줄 위 빠른 단추: 작고 조용하게 한 덩어리로 */
+.qa{top:50%;transform:translateY(-50%);right:2px;gap:0;padding:1px;border:1px solid #DCE1E7;border-radius:7px;background:#fff !important;box-shadow:0 1px 3px rgba(20,30,50,.08)}
+.qa button{height:22px;padding:0 7px;border:0;border-radius:5px;background:transparent;font-size:12px;color:#56606E}
+.qa button+button{box-shadow:-1px 0 0 #EEF1F4}
+.qa button:hover{background:#EEF3FD;color:#1C46AE}
+.qa .qdel{color:#C62828;font-size:14px;padding:0 8px}
+.qa .qdel:hover{background:#FDECEA;color:#C62828}
+@media (hover:none){.ln .qa{transform:none;border:0;box-shadow:none;padding:0}}
+/* 업체 머리줄: 표 전체 너비, 이름이 길어도 안 꺾임 */
+.bd tbody tr.cohr th{padding:10px 10px 6px;border-top:2px solid #C3CAD3;background:#F7F8FA;cursor:pointer}
+.bd tbody tr.cohr:first-child th{border-top:0}
+.cohw{display:flex;align-items:center;gap:10px;min-width:0}
+.cohw .coname{display:inline;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cohw .coadd{margin-top:0;height:24px}
+.cohw .fsum{margin-left:4px}
+.bd tbody tr.cohr+tr>td{border-top:1px solid #E2E6EB}
+@media (max-width:700px){ .bd tbody tr.cohr{padding:8px 10px;margin-top:8px;border-top:2px solid #C7CED8;background:#F7F8FA} .bd tbody tr.cohr th{background:transparent} .cohw{flex-wrap:wrap;gap:6px 10px} }

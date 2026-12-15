@@ -48,7 +48,7 @@ T['로그인 표가 만료되면 조용히 다시 받아 저장을 이어감'] =
   await h.page.reload(); await h.page.waitForSelector('.bd tbody tr'); await settle(h.page, 1500);
   assert.equal(h.G.auths, before + 1);
   assert.ok(/저장됨/.test(await h.page.locator('.sync').innerText()));
-  assert.equal(await h.page.locator('.bd tbody tr').count(), 1);
+  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr)').count(), 1);
   await h.close();
 };
 T['조용히 다시 받기가 실패하면 알리고 이 PC 저장은 계속됨'] = async () => {
@@ -97,7 +97,7 @@ T['계정을 바꾸면 자료가 섞이지 않음'] = async () => {
   await h.page.waitForSelector('.login');
   h.G.current = 'u2';
   await h.page.click('[data-a="login"]'); await h.page.waitForSelector('.hd'); await settle(h.page, 800);
-  assert.equal(await h.page.locator('.bd tbody tr').count(), 0);
+  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr)').count(), 0);
   await addCase(h.page, 'Beta', 'u2의 건'); await settle(h.page);
   assert.equal(h.remote('u2').cases[0].name, 'u2의 건'); assert.equal(h.remote('u1').cases.length, 1); assert.equal(h.remote('u1').cases[0].name, 'u1의 건');
   await h.page.click('.hd [data-a="menu"]:last-child'); await h.page.click('[data-a="logout"]'); await h.page.click('[data-a="doLogout"]');
@@ -136,7 +136,7 @@ T['내보낸 파일을 다른 브라우저에서 가져오면 그대로 보임']
   const b = await H.open({ mode: 'local', seed: 'empty', now: NOW, server: h.srv, browser: h.browser, google: h.G });
   const [fc] = await Promise.all([b.page.waitForEvent('filechooser'), b.page.click('[data-a="import"]')]);
   await fc.setFiles(f); await b.page.waitForSelector('.dlg'); await b.page.click('[data-a="importDo"][data-v="merge"]');
-  assert.equal(await b.page.locator('.bd tbody tr').count(), 11);
+  assert.equal(await b.page.locator('.bd tbody tr:not(.cohr)').count(), 11);
   assert.equal(await b.page.locator('.bd thead th').nth(2).innerText(), await h.page.locator('.bd thead th').nth(2).innerText());
   await h.close();
 };
