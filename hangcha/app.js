@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":32};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":33};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -788,6 +788,7 @@ document.addEventListener('click', function (e) {
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],[data-a="factOpen"],[data-a="newCaseOpen"],#toast')) { closeFloat(); render(); return; } }
   var wasEdit = false;
+  if (ui.mailIt && !t.closest('.mbox,.lmail')) { ui.mailIt = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
@@ -830,10 +831,12 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.editCase) { ui.editCase = ''; render(); return; }
+    if (ui.mailIt) { ui.mailIt = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }
     if (closeFloat()) { render(); return; }
     if (ui.modal) { if (ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } return; }
     if (ui.add) { ui.add = null; render(); return; }
+    if (ui.sel && !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) { ui.sel = ''; ui.openItem = ''; ui.drawer = false; saveUi(); render(); return; }
     if (el && el.blur) el.blur();
     return;
   }
@@ -875,7 +878,7 @@ ACT.doLogout = function () { ui.modal = null; logout(); };
 ACT.syncRetry = function () { closeFloat(); backoff = 0; auth.fail = auth.fail === 'scope' ? auth.fail : ''; if (SY.state === 'noapi' || SY.state === 'err') SY.state = 'wait'; lsSet('hc_silent_at', 0); syncNow(); render(); };
 ACT.closeModal = function () { ui.modal = null; render(); };
 ACT.ovClick = function (el, e) { if (e.target === el && ui.modal && ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } };
-ACT.select = function (el) { selectCase(el.getAttribute('data-id')); };
+ACT.select = function (el) { var id = el.getAttribute('data-id'); if (ui.sel === id && !ui.editCase) { ui.sel = ''; ui.openItem = ''; ui.drawer = false; saveUi(); render(); return; } selectCase(id); };
 function selectCase(id, keepItem, noDrawer) {
   ui.drawer = !noDrawer;
   if (ui.sel !== id) { ui.showDone = false; ui.selStep = ''; ui.logAdd.text = ''; if (!keepItem) ui.openItem = ''; }
@@ -1027,6 +1030,11 @@ function lineHtml(it, where, num) {
   if (subs.length) h += '<button type="button" class="chip line subc" data-a="subFold" data-id="' + it.id + '" title="' + (subFolded(it) ? '하위 펼치기' : '하위 접기') + ' (끝난 하위 / 전체)">' + (subFolded(it) ? '▸' : '▾') + ' ' + (subs.length - subOpen.length) + '/' + subs.length + '</button>';
   if (ui.editItem === it.id) return h + '<input type="text" class="inp tedit" data-fk="tedit" data-c="itemRename" data-e="teditDone" data-id="' + it.id + '" value="' + esc(it.text) + '" aria-label="안건 고치기"></div>';
   h += (num ? '<span class="ino">' + num + '</span>' : '') + '<span class="tx" title="' + txt + ' · 눌러서 바로 고치기">' + txt + '</span>';
+  var nMail = itemMails(it).length;
+  var hasWait = (IX.kids[it.id] || []).some(function (k) { var x = IX.item[k]; return x && !x.del && colOf(x) === 'wait'; });
+  if ((s === 'me' || (s === 'done' && it.prev !== 'wait')) && !hasWait && !TOUCH) h += '<button type="button" class="lwait" data-a="itWait" data-id="' + it.id + '" title="이 일을 끝으로 하고, 답 기다림 칸에 같은 내용을 화살표로 이어서 만들어">→ 답 대기</button>';
+  else if (s === 'done' && hasWait) h += '<span class="lwaiting" title="이 일에 이어진 답을 기다리는 중">답 기다리는 중</span>';
+  h += '<button type="button" class="lmail' + (nMail ? ' has' : '') + (ui.mailIt === it.id ? ' on' : '') + '" data-a="itMail" data-id="' + it.id + '" title="이 일에서 주고받은 메일 붙여넣기' + (nMail ? ' · 붙은 메일 ' + nMail + '통' : '') + '" aria-label="메일 붙여넣기">' + ICO.mail + (nMail ? '<b>' + nMail + '</b>' : '') + '</button>';
   /* 줄에 올리면 딱지 자리에 뜨는 단추. 자리를 미리 잡아 둬서 글을 가리거나 밀지 않음 */
   var Q = function (a, label, tip) { return '<button data-a="' + a + '" data-id="' + it.id + '" title="' + tip + '">' + label + '</button>'; }, qa = '';
   if (s !== 'done') {
@@ -1036,8 +1044,43 @@ function lineHtml(it, where, num) {
   }
   qa += '<button class="qi" data-a="itemMore" data-id="' + it.id + '" title="자세히: 기한 · 누구 답 · 기록 · 연결" aria-label="자세히">' + ICO.more + '</button>' +
     (TOUCH ? '' : '<button class="qi qdel" data-a="itDelete" data-id="' + it.id + '" title="삭제 (Ctrl+Z로 되돌리기)" aria-label="삭제">' + ICO.x + '</button>');
-  return h + '<span class="meta"><span class="chips">' + chips + '</span><span class="qa">' + qa + '</span></span></div>';
+  return h + '<span class="meta"><span class="chips">' + chips + '</span><span class="qa">' + qa + '</span></span></div>' + (ui.mailIt === it.id ? mailBoxHtml(it) : '');
 }
+/* ───────── 안건마다 메일 붙이기: 줄의 ✉ 단추 → 줄 바로 밑에 붙여넣는 칸 (창 없음). 붙여넣는 순간 저장 ───────── */
+function itemMails(it) { return logsOf(it.caseId).filter(function (l) { return l.itemId === it.id && l.from !== 'sys' && !l.del; }).sort(function (a, b) { return a.t - b.t; }); }
+var FROM_WORD = { us: '보냄', cu: '받음', in: '내부', memo: '메모' };
+function mailBoxHtml(it) {
+  var ms = itemMails(it);
+  return '<div class="mbox" data-a="noop">' +
+    (ms.length ? '<div class="mlist">' + ms.map(function (l) { return '<div class="mrow"><span class="mt">' + fmtMD(l.t) + ' ' + fmtHM(l.t) + '</span><span class="chip ' + (l.from === 'cu' ? 'cu' : l.from === 'us' ? 'us' : '') + '">' + (FROM_WORD[l.from] || '메모') + '</span><span class="tx">' + esc(l.text) + '</span></div>'; }).join('') + '</div>' : '') +
+    '<textarea class="inp mpaste" data-fk="mbox" data-mbox="' + it.id + '" rows="3" placeholder="이 일에서 보낸 메일을 여기에 통째로 붙여넣어 (Ctrl+V). 붙여넣는 순간 저장돼" aria-label="메일 붙여넣기"></textarea>' +
+    '<div class="row"><span class="hint">제목 · 보낸 날짜만 남기고 본문은 저장 안 해. 직접 쓰면 Ctrl+Enter</span><span class="sp"></span><button type="button" class="btn sm" data-a="itMailClose">닫기</button></div></div>';
+}
+ACT.itMail = function (el, e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  var id = el.getAttribute('data-id'); ui.mailIt = ui.mailIt === id ? '' : id; ui.editItem = ''; ui.add = null;
+  if (ui.mailIt) ui.focus = 'mbox'; render();
+};
+ACT.itMailClose = function (el, e) { if (e) e.stopPropagation(); ui.mailIt = ''; render(); };
+function itMailSave(it, raw) {
+  raw = String(raw || ''); if (!raw.trim() || !it) return;
+  var rows = parseMails(raw, it.caseId), out;
+  if (rows.length) out = rows.map(function (r) { var t = new Date(r.t).getTime(); return { t: isNaN(t) ? now() : t, from: r.unsure && r.unsure.from ? 'us' : r.from, text: (r.title || '').trim() || '(제목 없음)' }; });
+  else { var first = raw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean)[0] || ''; out = [{ t: now(), from: 'us', text: first.length > 120 ? first.slice(0, 120) + '…' : first }]; }
+  ui.mailIt = '';
+  change(function () {
+    out.forEach(function (o) { put('logs', { id: uid(), caseId: it.caseId, stepId: it.stepId || '', itemId: it.id, t: o.t, from: o.from, text: o.text, sum: '', shared: o.from === 'cu' ? 'n' : '' }); });
+    it.m = now(); touch('items', it);
+  }, '메일 ' + out.length + '통을 붙였어: ' + itemText(it));
+}
+document.addEventListener('paste', function (e) {
+  var ta = e.target && e.target.closest && e.target.closest('textarea[data-mbox]'); if (!ta) return;
+  setTimeout(function () { itMailSave(IX.item[ta.getAttribute('data-mbox')], ta.value); }, 0);
+});
+document.addEventListener('keydown', function (e) {
+  var ta = e.target && e.target.closest && e.target.closest('textarea[data-mbox]'); if (!ta) return;
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); itMailSave(IX.item[ta.getAttribute('data-mbox')], ta.value); }
+});
 function pickRow(label, key, opts, val, act, id) {
   return '<div class="pick"><span class="pl">' + label + '</span>' + opts.map(function (o) {
     return '<button type="button" class="fl ' + (o[2] || '') + (val === o[0] ? ' on' : '') + '" data-keep="1" data-a="' + act + '" data-k="' + key + '" data-v="' + o[0] + '"' + (id ? ' data-id="' + id + '"' : '') + '>' + o[1] + '</button>';
@@ -1107,7 +1150,7 @@ function boardHtml() {
         '<div class="cb"><div class="c1"><span class="cno">' + (cnum[c.id] || '') + '</span>' + (lot ? '<span class="kidtag" title="' + esc(lot.name) + ' 아래 줄">' + (lot.kind === 'voy' ? '회차' : '하위') + '</span>' : '') + (ui.editCase === c.id ? '<input type="text" class="inp cedit" data-fk="cedit" data-c="caseRename" data-e="caseRenameDone" data-case="' + c.id + '" value="' + esc(c.name) + '" placeholder="이름을 여기에 입력하고 Enter (예: PO 2412)" aria-label="건 이름">' : '<strong class="nm" title="' + esc(caseTitle(c)) + ' · 눌러서 바로 이름 고치기">' + esc(c.name) + '</strong>') + (kids.length ? '<span class="ck2">' + (voy ? '회차 ' : '하위 ') + kids.length + '</span>' : '') + (folded ? '<span class="foldtag">접힘</span>' : '') + '</div>' +
         '<div class="c2"><span class="sub" title="' + esc(caseSub(c, 1)) + '">' + esc(caseSub(c, 1)) + '</span><span class="ctools">' +
         (lot ? '' : voy ? '<button type="button" class="ctool" data-a="lotAdd" data-id="' + c.id + '" title="이 주문 아래에 납품 회차(1차 · 2차 …)를 한 줄 더해">' + ICO.plus + '회차</button>' : '<button type="button" class="ctool" data-a="newCaseOpen" data-parent="' + c.id + '" title="이 건 아래에 따로 챙길 줄(예: PO마다 한 줄)을 바로 만들고 이름을 써">' + ICO.plus + '하위</button>') +
-        '<button type="button" class="ctool" data-a="factOpen" data-case="' + c.id + '" title="고정 메모: ETA · 품번 · 담당자처럼 이 건에서 계속 볼 것">메모</button></span></div>' +
+        '<button type="button" class="ctool" data-a="factOpen" data-case="' + c.id + '" title="고정 메모: ETA · 품번 · 담당자처럼 이 건에서 계속 볼 것">메모</button>' + (TOUCH ? '' : '<button type="button" class="ctool cdel" data-a="caseDelQuick" data-id="' + c.id + '" title="이 줄 지우기 (Ctrl+Z로 되돌리기)" aria-label="이 줄 지우기">' + ICO.x + '</button>') + '</span></div>' +
         (folded ? '' : efsHtml(c) + factsBoardHtml(c)) + '</div></div></td>' +
         (fs ? '<td colspan="2" class="cell" data-a="fold" data-id="' + c.id + '">' + sumChips(fs) + '</td>' : cellHtml(c, 'me', ci.me, ci.meDone, !c.closed) + cellHtml(c, 'wait', ci.wait, ci.waitDone, !c.closed)) +
         '</tr>';
@@ -1765,6 +1808,17 @@ ACT.itAsk = function (el, e) {
   }, '답 기다림에 넣고 이었어. 이름 · 누구 답 · 기한을 바로 고쳐');
 };
 
+/* 내 차례 줄의 "→ 답 대기": 이 일은 끝(줄 그음) + 답 기다림 칸에 같은 내용을 화살표로 이어 만들고, 바로 이름을 고칠 수 있게 */
+ACT.itWait = function (el, e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  var it = IX.item[el.getAttribute('data-id')], nw; if (!it) return;
+  change(function () {
+    if (showSide(it) !== 'done') setSide(it, 'done', '답 기다림으로 넘김');
+    nw = newItem(it.caseId, 'wait', it.text.replace(/\s*(메일|이메일)?\s*(보내기|보냄|보내|요청하기|요청)$/, '') + ' 답', { stepId: it.stepId, noParse: true, ref: it.id });
+    ui.editItem = nw.id; ui.focus = 'tedit';
+  }, '답 기다림으로 이었어: ' + it.text);
+  var inp = document.querySelector('[data-fk="tedit"]'); if (inp) inp.select();
+};
 /* 내 차례 줄의 "+ 답 기다림": 같은 건의 답 기다림 칸에 쓰기 상자를 열고, 쓰는 것마다 이 줄에 자동으로 이음 (여러 개 연달아 가능) */
 ACT.addReply = function (el, e) {
   if (e) e.stopPropagation();
@@ -2228,6 +2282,11 @@ ACT.caseDelete = function () {
   var kids = !isLot(c) ? lotsOfOrder(c) : [];
   kids.forEach(function (x) { n += itemsOf(x.id).length + logsOf(x.id).length; });
   ui.modal = { type: 'confirm', title: caseTitle(c) + ' 건을 지울까?', body: (kids.length ? (c.kind === 'voy' ? '회차 ' : '하위 건 ') + kids.length + '줄도 같이 지워져. ' : '') + '안건과 기록 ' + n + '줄도 같이 안 보이게 돼. 지운 직후에는 되돌리기로 살릴 수 있어.', ok: '지우기', act: 'caseDeleteDo', id: c.id }; render();
+};
+ACT.caseDelQuick = function (el, e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  var c = IX.cs[el.getAttribute('data-id')]; if (!c) return;
+  change(function () { c.del = 1; touch('cases', c); if (!isLot(c)) lotsOfOrder(c).forEach(function (x) { x.del = 1; touch('cases', x); }); if (ui.sel === c.id) ui.sel = ''; ui.editCase = ''; }, '지웠어: ' + c.name + ' (Ctrl+Z로 되돌리기)');
 };
 ACT.caseDeleteDo = function () { var c = IX.cs[ui.modal.id]; ui.modal = null; if (c) change(function () { c.del = 1; touch('cases', c); if (!isLot(c)) lotsOfOrder(c).forEach(function (x) { x.del = 1; touch('cases', x); }); if (ui.sel === c.id) ui.sel = ''; }, '건을 지웠어: ' + c.name); else render(); };
 ACT.caseToggleClosed = function () { var c = IX.cs[ui.modal.id]; ui.modal = null; if (c) change(function () { c.closed = !c.closed; touch('cases', c); if (!isLot(c)) lotsOfOrder(c).forEach(function (x) { x.closed = c.closed; touch('cases', x); }); if (c.closed && ui.sel === c.id) ui.sel = ''; }, c.closed ? '다시 열었어: ' + c.name : '끝난 건으로 접었어: ' + c.name); };

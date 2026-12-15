@@ -338,6 +338,63 @@ T['건 이름은 한 번 누르면 창 없이 그 자리에서 고쳐짐'] = asy
   assert.deepEqual(h.errors, []); await h.close();
 };
 
+T['안건 줄의 메일 단추: 누르면 줄 밑에 칸이 열리고, 메일을 붙여넣는 순간 그 안건에 붙음'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const ln = p.locator('tr[data-id="b1"] td[data-side="me"] .ln:not(.done)').first();
+  const id = await ln.getAttribute('data-id');
+  await ln.locator('.lmail').click(); await p.waitForTimeout(100);
+  assert.equal(await p.locator('.pop, .ov').count(), 0);
+  const ta = p.locator('textarea[data-mbox="' + id + '"]'); assert.equal(await ta.count(), 1);
+  assert.equal(await p.evaluate(() => document.activeElement.hasAttribute('data-mbox')), true);
+  const mail = '보낸 사람: 나 <me@ours.example>\n받는 사람: buyer@alpha.example\n보낸 날짜: 2026년 12월 15일 오후 2:10\n제목: RE: ETA 안내드립니다\n\n안녕하세요, 본문은 저장 안 됨\n';
+  await p.evaluate(([id, mail]) => { const t = document.querySelector('textarea[data-mbox="' + id + '"]'); t.focus(); t.value = mail; const dt = new DataTransfer(); dt.setData('text/plain', mail); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, [id, mail]);
+  await p.waitForTimeout(200);
+  assert.equal(await ta.count(), 0);
+  const btn = p.locator('.ln[data-id="' + id + '"] .lmail').first(); assert.equal((await btn.innerText()).trim(), '1');
+  const logs = await p.evaluate((id) => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])).logs.filter(l => l.itemId === id && l.from !== 'sys').map(l => l.text + '|' + JSON.stringify(l).includes('본문')), id);
+  assert.deepEqual(logs, ['RE: ETA 안내드립니다|false']);
+  await btn.click(); await p.waitForTimeout(100);
+  assert.match(await p.locator('.mbox .mlist').innerText(), /ETA 안내드립니다/);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100); assert.equal(await p.locator('.mbox').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['내 차례의 "→ 답 대기": 그 일은 끝으로, 답 기다림에 화살표로 이어진 줄이 생기고 바로 이름을 고침'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const ln = p.locator('tr[data-id="b1"] td[data-side="me"] .ln:not(.done)').first();
+  const id = await ln.getAttribute('data-id'), txt = await ln.locator('.tx').innerText();
+  const before = await p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)').count();
+  await ln.locator('.lwait').click(); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.pop, .ov').count(), 0);
+  assert.equal(await p.locator('.ln.done[data-id="' + id + '"]').count() >= 1, true);
+  const ed = p.locator('tr[data-id="b1"] td[data-side="wait"] input.tedit'); assert.equal(await ed.count(), 1);
+  assert.equal(await ed.inputValue(), txt + ' 답');
+  await p.keyboard.type('업체 승인 회신'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  const w = p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)', { hasText: '업체 승인 회신' }); assert.equal(await w.count(), 1);
+  assert.equal(await p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)').count(), before + 1);
+  const ref = await p.evaluate((wid) => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])).items.filter(x => x.id === wid)[0].ref, await w.getAttribute('data-id'));
+  assert.equal(ref, id);
+  assert.equal(await p.locator('.ln[data-id="' + id + '"] .lwait').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['건 줄: 올리면 ✕로 바로 지우고 Ctrl+Z로 살림, 고른 줄은 다시 누르거나 Esc로 풀림'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);
+  assert.equal(await p.locator('tr.sel[data-id="b2"]').count(), 1);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  assert.equal(await p.locator('tr.sel').count(), 0);
+  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);
+  await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100);
+  assert.equal(await p.locator('tr.sel').count(), 0);
+  await p.locator('tr[data-id="b2"]').hover(); await p.locator('tr[data-id="b2"] .cdel').click(); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.ov').count(), 0);
+  assert.equal(await p.locator('tr[data-id="b2"]').count(), 0);
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
+  assert.equal(await p.locator('tr[data-id="b2"]').count(), 1);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
 (async () => {
   const only = process.argv[2]; let fail = 0;
   for (const k of Object.keys(T)) {
