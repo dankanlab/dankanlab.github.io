@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":16};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":17};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -763,12 +763,14 @@ function lineHtml(it, where) {
   var chips = (s === 'wait' || isEsc(it) ? whoChip(it.who) : '') + chipHtml(dueChip(it));
   var txt = esc(itemText(it));
   var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
-  var h = '<div class="ln' + (late ? ' late' : '') + (s === 'done' ? ' done' : '') + (open ? ' open' : '') + lkCls + '" draggable="' + (s === 'done' || TOUCH ? 'false' : 'true') + '" data-a="itemOpen" data-id="' + it.id + '">';
-  if (lkCls.indexOf('ltgt') >= 0) { var colOf = function (x) { var v = showSide(x); return v === 'done' ? (x.prev === 'wait' ? 'wait' : 'me') : v; }, opp = colOf(LF) !== colOf(it); if (!opp) h = h.replace('class="ln', 'class="ln lsame'); h += '<span class="cdot' + (opp ? '' : ' sm') + '" aria-label="여기에 연결"></span>'; }
+  var past = where === 'board' && (IX.kids[it.id] || []).some(function (k) { var x = IX.item[k]; return x && !x.del; });
+  var lcc = linkColor(it), ht = lcc ? chainHeight(it) : 0;
+  var h = '<div class="ln' + (lcc ? ' inch t' + (ht === 0 ? 3 : ht <= 2 ? 2 : 1) : '') + (past ? ' cpast' : '') + (late ? ' late' : '') + (s === 'done' ? ' done' : '') + (open ? ' open' : '') + lkCls + '"' + (lcc ? ' style="--lc:' + lcc + '"' : '') + ' draggable="' + (s === 'done' || TOUCH ? 'false' : 'true') + '" data-a="itemOpen" data-id="' + it.id + '">';
+  if (lkCls.indexOf('ltgt') >= 0) { var opp = colOf(LF) !== colOf(it); if (!opp) h = h.replace('class="ln', 'class="ln lsame'); h += '<span class="cdot' + (opp ? '' : ' sm') + '" aria-label="여기에 연결"></span>'; }
   if (s === 'wait') h += CLOCK;
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
   var lc = linkColor(it);
-  if (s === 'me') { var wk = groupIds(it).filter(function (k) { return IX.item[k] && showSide(IX.item[k]) === 'wait'; }).length; if (wk) chips = '<span class="chip line">답 기다리는 중 ' + wk + '</span>' + chips; }
+  if (s === 'me') { var wk = (IX.kids[it.id] || []).filter(function (k) { return IX.item[k] && showSide(IX.item[k]) === 'wait'; }).length; if (wk) chips = '<span class="chip line">답 기다리는 중 ' + wk + '</span>' + chips; }
   if (lc) h += '<i class="lk" style="background:' + lc + '" title="이어진 안건이 있어"></i>';
   h += '<span class="tx" title="' + txt + '">' + txt + '</span>' + chips;
   if (s !== 'done') {
@@ -811,7 +813,7 @@ function cellHtml(c, side, list, done) {
   h += list.length || recent.length ? list.concat(recent).map(function (it) { return lineHtml(it, 'board'); }).join('') : (adding ? '' : '<span class="none">없음</span>');
   h += adding ? addBoxHtml() : '';
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
-  if (LF && LF.caseId === c.id && side !== (showSide(LF) === 'wait' ? 'wait' : 'me')) h += '<button class="lnew" data-a="linkNew" data-side="' + side + '">+ 새 ' + (side === 'wait' ? '답 기다림' : '내 차례') + ' 쓰고 바로 잇기</button>';
+  if (LF && LF.caseId === c.id && side !== colOf(LF)) h += '<button class="lnew" data-a="linkNew" data-side="' + side + '">+ 다음 ' + (side === 'wait' ? '답 기다림' : '내 차례') + ' 쓰고 바로 잇기</button>';
   return h + '</div>' + (adding ? '' : '<button class="cellplus" data-a="addOpen" data-id="' + c.id + '" data-side="' + side + '" aria-label="' + (side === 'wait' ? '답 기다리는 것 쓰기' : '내 차례 쓰기') + '" title="여기에 쓰기">+</button>') + '</td>';
 }
 function boardHtml() {
@@ -852,7 +854,7 @@ function boardHtml() {
   }).join('');
   var more = dues.length > 6 ? ' · 그 밖에 ' + (dues.length - 6) + '개' : '';
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
-  var banner = LF ? '<div class="linkbar"><span class="cdot on"></span><span class="tx"><b>' + esc(itemText(LF)) + '</b>에 이을 ' + (showSide(LF) === 'wait' ? '내 차례' : '답 기다림') + ' 줄의 점을 눌러. 같은 쪽끼리는 작은 점. 다시 누르면 끊겨.</span><button class="btn md pri" data-a="linkEnd">완료</button></div>' : '';
+  var banner = LF ? '<div class="linkbar"><span class="cdot on"></span><span class="tx"><b>' + esc(itemText(LF)) + '</b> 다음으로 이어질 ' + (colOf(LF) === 'wait' ? '내 차례' : '답 기다림') + ' 줄의 점을 눌러. 같은 쪽끼리는 작은 점. 다시 누르면 끊겨.</span><button class="btn md pri" data-a="linkEnd">완료</button></div>' : '';
   return '<main class="main board' + (LF ? ' linking' : '') + (ui.drawer ? ' drawer' : '') + '"><section class="panel" style="flex:1">' + banner +
     '<div class="row" style="gap:10px;padding:14px 20px 10px"><h2 style="font-size:18px;font-weight:700">전체 판</h2><span class="mut s14">칸을 누르고 쓰고 Enter. 체크하면 끝. 줄을 옆 칸으로 끌면 공이 넘어가.</span></div>' +
     '<div class="scroll" data-sc="board" style="flex:1;padding:0 8px">' + body + '</div>' +
@@ -880,13 +882,12 @@ function itemCardHtml(it, c) {
   var h = '<div class="card' + (late ? ' late' : '') + '" data-card="' + it.id + '">';
   h += '<div class="row"><input type="text" class="inp ttl" style="flex:1" data-fk="ttl-' + it.id + '" data-c="itemRename" data-e="blur" data-id="' + it.id + '" value="' + esc(it.text) + '" aria-label="안건 이름">' + (it.side === 'wait' ? whoChip(it.who) : '') + chipHtml(esc_ ? { label: '답 없음 ' + dueChip(it).label, cls: 'red' } : dueChip(it)) + '<button class="btn txt sm" data-a="itemClose">접기</button></div>';
   if (esc_) h += '<div class="rc" style="min-height:26px"><span class="tm short">' + fmtHM(it.due) + '</span><span class="tx" style="color:#A31D15">답 없음. 내 차례로 넘어옴: ' + esc(afterWord(it)) + '</span></div>';
-  var grp = groupIds(it).filter(function (x) { return x !== it.id; });
-  if (grp.length) h += '<div class="row wrap" style="gap:6px"><span class="pl">이어진 것</span>' + grp.map(function (x) { var o = IX.item[x]; return '<span class="chip line" style="gap:4px"><i class="lk" style="background:' + linkColor(it) + '"></i>' + esc(o.text) + (o.ref === it.id || it.ref === o.id ? '<button class="lnk" style="color:#56606E;text-decoration:none" data-a="unlink" data-id="' + (o.ref === it.id ? o.id : it.id) + '" aria-label="끊기">✕</button>' : '') + '</span>'; }).join('') + '</div>';
-  if (!IX.kids[it.id]) {
-    var cands = itemsOf(c.id).filter(function (x) { return x.id !== it.id && !x.del && x.side === 'me' && !(x.ref && IX.item[x.ref]); });
-    var curRef = it.ref && IX.item[it.ref] ? it.ref : '';
-    if (cands.length || curRef) h += '<div class="pick"><span class="pl">무엇에 대한 것</span><select class="inp sel" data-c="itemRef" data-id="' + it.id + '" aria-label="이어질 내 차례 안건"><option value="">안 이음</option>' + cands.concat(curRef && cands.indexOf(IX.item[curRef]) < 0 ? [IX.item[curRef]] : []).map(function (x) { return '<option value="' + x.id + '"' + (x.id === curRef ? ' selected' : '') + '>' + esc(itemText(x)) + '</option>'; }).join('') + '</select></div>';
-  }
+  var lcol = linkColor(it) || LINK_COLORS[0], chipOf = function (o, unlinkId) { return '<span class="chip line" style="gap:4px;max-width:100%"><i class="lk" style="background:' + lcol + '"></i><span class="tx">' + esc(itemText(o)) + '</span><button class="lnk" style="color:#56606E;text-decoration:none" data-a="unlink" data-id="' + unlinkId + '" aria-label="끊기">✕</button></span>'; };
+  var nexts = (IX.kids[it.id] || []).map(function (k) { return IX.item[k]; }).filter(Boolean);
+  var cands = itemsOf(c.id).filter(function (x) { return x.id !== it.id && !x.del && !isAncestor(it, x); });
+  var curRef = predOf(it) ? it.ref : '';
+  h += '<div class="pick"><span class="pl">앞 줄</span><select class="inp sel" style="flex:1;min-width:0" data-c="itemRef" data-id="' + it.id + '" aria-label="이 줄 바로 앞 줄"><option value="">없음 (흐름의 시작)</option>' + cands.map(function (x) { return '<option value="' + x.id + '"' + (x.id === curRef ? ' selected' : '') + '>' + (colOf(x) === 'wait' ? '[답 기다림] ' : '[내 차례] ') + esc(itemText(x)) + '</option>'; }).join('') + '</select></div>';
+  if (nexts.length) h += '<div class="row wrap" style="gap:6px"><span class="pl">다음 줄</span>' + nexts.map(function (o) { return chipOf(o, o.id); }).join('') + '</div>';
   h += logs.map(function (l) { return logRowHtml(l, c, true); }).join('');
   if (it.side === 'wait') {
     var aft = it.after === 'call' || it.after === 'mail' || !it.after ? it.after : 'custom';
@@ -1037,7 +1038,7 @@ function newItem(caseId, side, text, o) {
   else if (!(o && o.noParse)) { var p = parseDue(text); if (p) { text = p.text; due = p.due; day = p.day; } }
   var it = { id: uid(), caseId: caseId, stepId: stepId, text: text, side: side, who: side === 'wait' ? (o && o.who) || '' : '', due: due, day: day, wk: wk, after: side === 'wait' ? (o && o.after) || '' : '', c: now(), m: now() };
   var par = o && o.ref && IX.item[o.ref];
-  if (par && par.caseId === caseId) { var pr = linkRoot(par); it.ref = pr ? pr.id : par.id; if (par.stepId && !(o && o.stepId)) it.stepId = par.stepId; }
+  if (par && par.caseId === caseId) { it.ref = par.id; if (par.stepId && !(o && o.stepId)) it.stepId = par.stepId; }
   put('items', it);
   return it;
 }
@@ -1217,11 +1218,19 @@ ACT.caseClose = function (el) { var c = IX.cs[el.getAttribute('data-id')]; if (c
 /* ───────── 안건 잇기 (내가 한 것 하나 ↔ 기다리는 답 여러 개) ─────────
  * 자식 안건의 ref 가 부모 안건 id. 선은 평소엔 안 그리고, 줄에 마우스를 올리거나 펼쳤을 때 그 묶음만 그림 → 안 꼬임.
  * 평소에는 줄 앞의 색 점으로 묶음만 표시. */
-var LINK_COLORS = ['#2459D9', '#7A3FD1', '#0E8A7B', '#C26A00', '#C2185B', '#4F6B00'];
-function linkRoot(it) { return it.ref && IX.item[it.ref] && IX.item[it.ref].caseId === it.caseId ? IX.item[it.ref] : (IX.kids[it.id] ? it : null); }
+// 흐름 색: 의미 색(고객 보라·우리 파랑·내부 청록·메모 회색)과 겹치지 않게
+var LINK_COLORS = ['#C77700', '#C2185B', '#4E7D0E', '#A0522D', '#5D6B7A'];
+/* 흐름(체인): it.ref = 바로 앞 줄. 앞 → 뒤로 화살표. 한 줄 뒤에 여러 줄이 올 수 있음 */
+function predOf(it) { var p = it && it.ref && IX.item[it.ref]; return p && !p.del && p.caseId === it.caseId ? p : null; }
+function topOf(it) { var x = it, n = 0, p; while ((p = predOf(x)) && n++ < 60) x = p; return x; }
+function linkRoot(it) { if (!predOf(it) && !IX.kids[it.id]) return null; return topOf(it); }
+/* 이 줄 뒤로 몇 줄이 더 이어지는지(0 = 흐름의 맨 끝, 지금 차례) */
+function chainHeight(it, n) { n = n || 0; if (n > 60) return 0; var m = -1; (IX.kids[it.id] || []).forEach(function (k) { var x = IX.item[k]; if (x && !x.del) m = Math.max(m, chainHeight(x, n + 1)); }); return m + 1; }
+function isAncestor(a, b) { var x = b, n = 0; while ((x = predOf(x)) && n++ < 60) if (x.id === a.id) return true; return false; }
+function colOf(x) { var v = showSide(x); return v === 'done' ? (x.prev === 'wait' ? 'wait' : 'me') : v; }
 function linkColor(it) {
   var r = linkRoot(it); if (!r) return '';
-  var roots = itemsOf(it.caseId).filter(function (x) { return IX.kids[x.id]; }).sort(function (a, b) { return (a.c || 0) - (b.c || 0); });
+  var roots = itemsOf(it.caseId).filter(function (x) { return !predOf(x) && IX.kids[x.id]; }).sort(function (a, b) { return (a.c || 0) - (b.c || 0); });
   return LINK_COLORS[Math.max(0, roots.indexOf(r)) % LINK_COLORS.length];
 }
 function linked(a, b) { return b.ref === a.id || a.ref === b.id; }
@@ -1229,15 +1238,11 @@ function linkClick(id) {
   var src = IX.item[ui.linkFrom], t = IX.item[id];
   if (!src || !t || t.id === src.id) { ui.linkFrom = ''; render(); return; }
   if (t.caseId !== src.caseId) { toast('같은 건 안의 안건끼리만 이을 수 있어'); return; }
+  if (t.ref !== src.id && src.ref !== t.id && isAncestor(t, src)) { toast('그 줄은 이미 이 흐름의 앞쪽이야'); return; }
   change(function () {
     if (t.ref === src.id) { t.ref = ''; touch('items', t); return; }
     if (src.ref === t.id) { src.ref = ''; touch('items', src); return; }
-    // 부모는 내 차례 쪽(또는 먼저 고른 쪽). 부모가 다른 데 매달려 있으면 풀어서 한 단계로만 이음
-    var parent = src, child = t;
-    if (showSide(src) === 'wait' && showSide(t) !== 'wait') { parent = t; child = src; }
-    if (parent.ref) { parent.ref = ''; touch('items', parent); }
-    (IX.kids[child.id] || []).forEach(function (k) { var x = IX.item[k]; if (x) { x.ref = parent.id; touch('items', x); } });
-    child.ref = parent.id; touch('items', child);
+    t.ref = src.id; touch('items', t);   // 고른 줄(앞) → 누른 줄(뒤)
   });
 }
 ACT.linkStart = function (el, e) { if (e) e.stopPropagation(); var it = IX.item[el.getAttribute('data-id')]; ui.pop = null; if (!it) { render(); return; } ui.linkFrom = it.id; ui.add = null; ui.openItem = ''; render(); };
@@ -1253,7 +1258,7 @@ document.addEventListener('contextmenu', function (e) {
   render();
 });
 var hoverGroup = '';
-function groupIds(it) { var r = linkRoot(it); if (!r) return []; return [r.id].concat(IX.kids[r.id] || []); }
+function groupIds(it) { var r = linkRoot(it); if (!r) return []; var out = [], q = [r.id], seen = {}; while (q.length) { var k = q.shift(); if (seen[k]) continue; seen[k] = 1; out.push(k); (IX.kids[k] || []).forEach(function (c) { q.push(c); }); } return out; }
 function drawLinks() {
   var box = document.querySelector('[data-sc="board"]'); if (!box) return;
   var svg = box.querySelector('svg.links');
@@ -1268,15 +1273,17 @@ function drawLinks() {
   Object.keys(IX.kids).forEach(function (rid) {
     var root = IX.item[rid]; if (!root || root.del) return;
     var pEl = box.querySelector('.ln[data-id="' + rid + '"]'); if (!pEl) return;
-    var on = rid === gid, col = linkColor(root), P = pEl.getBoundingClientRect(), html = '';
+    var on = topOf(root).id === gid, col = linkColor(root), P = pEl.getBoundingClientRect(), html = '';
     if (on) pEl.classList.add('hl');
     IX.kids[rid].forEach(function (k) {
       var cEl = box.querySelector('.ln[data-id="' + k + '"]'); if (!cEl) return; if (on) cEl.classList.add('hl');
       var C = cEl.getBoundingClientRect(), sameCol = Math.abs(C.left - P.left) < 4;
-      var x1, y1 = P.top + P.height / 2 + oy, x2, y2 = C.top + C.height / 2 + oy, d;
-      if (sameCol) { x1 = P.left + ox + 2; x2 = C.left + ox + 2; var bx = x1 - 14; d = 'M' + x1 + ' ' + y1 + ' C' + bx + ' ' + y1 + ' ' + bx + ' ' + y2 + ' ' + x2 + ' ' + y2; }
-      else { var lr = C.left > P.left; x1 = (lr ? P.right : P.left) + ox; x2 = (lr ? C.left : C.right) + ox; var m = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + x2 + ' ' + y2; }
-      html += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (on ? 2.5 : 1.6) + '" stroke-linecap="round" opacity="' + (on ? .9 : .45) + '"/><circle cx="' + x1 + '" cy="' + y1 + '" r="' + (on ? 3.5 : 2.5) + '" fill="' + col + '"/><circle cx="' + x2 + '" cy="' + y2 + '" r="' + (on ? 3.5 : 2.5) + '" fill="' + col + '"/>';
+      var x1, y1 = P.top + P.height / 2 + oy, x2, y2 = C.top + C.height / 2 + oy, d, dir = 1;
+      if (sameCol) { x1 = P.left + ox + 2; x2 = C.left + ox + 2; var bx = x1 - 16; d = 'M' + x1 + ' ' + y1 + ' C' + bx + ' ' + y1 + ' ' + bx + ' ' + y2 + ' ' + (x2 - 6) + ' ' + y2; }
+      else { var lr = C.left > P.left; dir = lr ? 1 : -1; x1 = (lr ? P.right : P.left) + ox; x2 = (lr ? C.left : C.right) + ox; var m = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + (x2 - 6 * dir) + ' ' + y2; }
+      var op = on ? .9 : .45, a = on ? 7 : 6;   // 화살촉: 뒤 줄 쪽
+      html += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (on ? 2.5 : 1.6) + '" stroke-linecap="round" opacity="' + op + '"/><circle cx="' + x1 + '" cy="' + y1 + '" r="' + (on ? 3 : 2.2) + '" fill="' + col + '" opacity="' + op + '"/>' +
+        '<path d="M' + x2 + ' ' + y2 + ' L' + (x2 - a * dir) + ' ' + (y2 - a * .6) + ' L' + (x2 - a * dir) + ' ' + (y2 + a * .6) + ' Z" fill="' + col + '" opacity="' + op + '"/>';
     });
     if (on) hi += html; else lo += html;
   });
@@ -1313,11 +1320,11 @@ document.addEventListener('focusout', function (e) {
 /* 답 기다림 → 회신 필요: 이 줄은 줄 긋고 끝, 내 차례 맨 아래에 "회신:" 안건을 새로 만들어 선으로 이음 */
 ACT.itReply = function (el) {
   var it = IX.item[el.getAttribute('data-id')]; if (!it) return;
-  var root = linkRoot(it), nw;
+  var nw;
   change(function () {
     setSide(it, 'done', '답 옴. 회신 필요');
     nw = newItem(it.caseId, 'me', '회신: ' + it.text.replace(/^(회신|확인 요청): /, '').replace(/\s*(회신|답변|답)$/, ''), { stepId: it.stepId, noParse: true });
-    nw.ref = root ? root.id : it.id; nw.c = now() + 1; touch('items', nw);
+    nw.ref = it.id; nw.c = now() + 1; touch('items', nw);
     if (ui.openItem === it.id) ui.openItem = '';
   }, '내 차례에 회신 안건을 넣었어');
 };
@@ -1326,10 +1333,10 @@ ACT.itAnswered = ACT.itReply;
 ACT.itAsk = function (el, e) {
   if (e) e.stopPropagation();
   var it = IX.item[el.getAttribute('data-id')]; if (!it) return;
-  var root = linkRoot(it), nw;
+  var nw;
   change(function () {
     nw = newItem(it.caseId, 'wait', it.text.replace(/^(회신|확인 요청): /, '') + ' 답', { stepId: it.stepId, noParse: true });
-    nw.ref = root ? root.id : it.id; touch('items', nw);
+    nw.ref = it.id; touch('items', nw);
     ui.sel = it.caseId; ui.openItem = nw.id; ui.focus = 'ttl-' + nw.id;
   }, '답 기다림에 넣고 이었어. 이름 · 누구 답 · 기한을 바로 고쳐');
 };
@@ -1345,7 +1352,8 @@ ACT.addReply = function (el, e) {
 ACT.addNoRef = function () { if (ui.add) { ui.add.ref = ''; ui.focus = 'add'; render(); } };
 CHG.itemRef = function (el) {
   var it = IX.item[el.getAttribute('data-id')]; if (!it) return; var v = el.value, p = v && IX.item[v];
-  change(function () { it.ref = p ? (linkRoot(p) || p).id : ''; touch('items', it); }, p ? '이었어' : '이음을 풀었어');
+  if (p && isAncestor(it, p)) { toast('그 줄은 이 줄 뒤에 있어서 앞으로 둘 수 없어'); render(); return; }
+  change(function () { it.ref = p ? p.id : ''; touch('items', it); }, p ? '이었어' : '이음을 풀었어');
 };
 
 ACT.sideClose = function () { ui.drawer = false; ui.sel = ''; ui.openItem = ''; ui.add = null; render(); };
