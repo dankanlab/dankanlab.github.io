@@ -19,10 +19,11 @@ function ddText(c) {
     if (lotsOfOrder(c).length) { if (!ls.length) return '모든 회차 끝'; var nx = ls[0]; var nr = parseRdd(nx.date); if (!nr) return '다음 ' + nx.name + ' 일정 확인 필요'; if (nr.month) return '다음 ' + nx.name + ' ' + nr.m + '월 중'; var nt = nr.t; var nd = dayDiff(nt, now()); return '다음 ' + nx.name + ' ' + (nd > 0 ? 'D-' + nd : nd === 0 ? 'D-day' : -nd + '일 지남'); }
   }
   if (isLot(c)) {
+    if (dateClash(c)) return '반입이 출하보다 빠름';
     var rr = parseRdd(c.date); if (!rr) return '일정 확인 필요';
     var lt = rr.t, ld = dayDiff(lt, now());
     if (rr.month) return ld < 0 && stageState(c) !== 'end' ? rr.m + '월 지남' : '';
-    return ld > 0 ? 'D-' + ld : ld === 0 ? 'D-day' : stageState(c) === 'end' ? '도착함' : -ld + '일 지남';
+    return ld > 0 ? 'D-' + ld : ld === 0 ? 'D-day' : arrivedDone(c) ? '도착함' : -ld + '일 지남';
   }
   if (!c.date) return c.kind === 'voy' ? '일정 확인 필요' : '';
   var r0 = parseRdd(c.date); if (!r0) return ''; if (r0.month) return r0.m + '월 중';

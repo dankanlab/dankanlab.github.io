@@ -183,6 +183,11 @@ function parseRdd(v) {
   if (m[3]) return { t: new Date(+m[1], +m[2] - 1, +m[3]).getTime(), month: false };
   return { t: new Date(+m[1], +m[2], 0).getTime(), month: true, m: +m[2] };
 }
+/* 출하일(우리, c.ship)과 반입일(고객사, c.date). 반입이 출하보다 빠르거나 같으면 날짜가 꼬인 것 */
+function dateClash(c) { var a = parseRdd(c.ship), b = parseRdd(c.date); return !!(a && b && !a.month && !b.month && d0(b.t) <= d0(a.t)); }
+function passedStep(c, no) { var cur = curStep(c); return stageState(c) === 'end' || !!(cur && +cur.no > no) || (c.steps || []).some(function (s) { return s.no === String(no) && s.st === 'done'; }); }
+function shipDone(c) { return passedStep(c, 13); }      // 선적 끝
+function arrivedDone(c) { return passedStep(c, 14); }   // 도착 · 인수 끝
 function rddLabel(v, short) { var r = parseRdd(v); if (!r) return '일정 확인 필요'; return r.month ? r.m + '월 중' : short ? fmtMD(r.t) : fmtFull(r.t); }
 /* 날짜 드롭다운(년 · 월 · 일). 월에서 '일정 확인 필요'를 고르면 날짜가 비어. key는 CHG.dsel이 값을 넣을 곳 */
 function dateSelHtml(v, attrs, big) {

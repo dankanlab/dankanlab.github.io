@@ -37,7 +37,14 @@ function watchHtml() {
   var dated = [], undated = [];
   allCases(false).forEach(function (c) {
     var co = IX.company[c.companyId].name;
-    if (isLot(c)) { if (stageState(c) === 'end') return; var r = parseRdd(c.date); if (r) dated.push({ t: r.t, lab: r.month ? rddLabel(c.date) : fmtFull(r.t), tx: co + ' ' + caseTitle(c) + (c.qty ? ' ' + c.qty + '대' : '') + ' 희망 도착' }); else undated.push(co + ' ' + caseTitle(c)); return; }
+    if (isLot(c) || (c.kind === 'voy' && !lotsOfOrder(c).length)) {
+      if (stageState(c) === 'end') return;
+      var rs = parseRdd(c.ship), r = parseRdd(c.date), nm = co + ' ' + caseTitle(c) + (c.qty ? ' ' + c.qty + '대' : '');
+      if (rs && !shipDone(c)) dated.push({ t: rs.t, lab: rs.month ? rddLabel(c.ship) : fmtFull(rs.t), tx: nm + ' 출하' });
+      if (r && !arrivedDone(c)) dated.push({ t: r.t, lab: r.month ? rddLabel(c.date) : fmtFull(r.t), tx: nm + ' 반입' + (dateClash(c) ? ' (출하보다 빠름)' : '') });
+      if (!rs || !r) undated.push(nm + ' ' + (!rs && !r ? '출하 · 반입' : !rs ? '출하' : '반입'));
+      return;
+    }
     var t = parseYmd(c.date); if (t && d0(t) >= d0(n)) dated.push({ t: t, lab: fmtFull(t), tx: co + ' ' + c.name });
   });
   dated.sort(function (a, b) { return a.t - b.t; });

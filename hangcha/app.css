@@ -434,3 +434,14 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
   .lotrow .dsel{flex:1 1 100%;order:5}
   .lotrow .btn{margin-left:auto}
 }
+.lds{display:inline-flex;align-items:center;gap:4px;flex:1 1 230px;min-width:0}
+.dl{flex:none;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px}
+.dl.in{background:#D9F2EE;color:#0E5E57}
+.dl.cu{background:#EFE6FD;color:#5A2CA0}
+.lr .lds{max-width:300px}
+@media (max-width:700px){ .lotrow .lds{flex:1 1 100%;order:5} }
+.lotrow .lds{flex:1 1 100%;order:5;padding-left:38px}
+.lotrow .chip.red{order:4}
+.lr .lds{flex:1 1 100%;max-width:none;order:5;padding-left:40px}
+.lr .lds .dsel{max-width:none}
+@media (max-width:700px){ .lotrow .lds,.lr .lds{padding-left:0} }

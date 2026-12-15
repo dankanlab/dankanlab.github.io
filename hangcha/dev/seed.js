@@ -16,7 +16,7 @@ module.exports = function (name, now) {
   cs('t1', 'coa', 'voy', 'tpl-voyage', '1항차', '2027-04-13', steps('t1', 3, 18, 9), '모델 X 4대');
   { const c = d.cases[d.cases.length - 1]; c.name = 'PO 1001'; c.desc = '모델 X'; c.date = ''; c.qty = '15'; c.tplId = 'tpl-order'; c.steps = steps('t1', 3, 10, 9); }
   { const ymd = (t) => { const x = new Date(t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-    [[5, 20, 14], [5, 75, 11], [5, 0, 0]].forEach((a, i) => { cs('t1l' + (i + 1), 'coa', 'lot', 'tpl-lot', (i + 1) + '차', a[1] ? ymd(now + a[1] * D) : '', steps('t1l' + (i + 1), 11, 17, a[2])); const c = d.cases[d.cases.length - 1]; c.parent = 't1'; c.qty = String(a[0]); c.order = i + 1; }); }
+    [[5, 20, 14], [5, 75, 11], [5, 0, 0]].forEach((a, i) => { cs('t1l' + (i + 1), 'coa', 'lot', 'tpl-lot', (i + 1) + '차', a[1] ? ymd(now + a[1] * D) : '', steps('t1l' + (i + 1), 11, 17, a[2])); const c = d.cases[d.cases.length - 1]; c.parent = 't1'; c.qty = String(a[0]); c.order = i + 1; if (a[1]) c.ship = ymd(now + (a[1] - 25) * D); }); }
   cs('t2', 'coa', 'voy', 'tpl-voyage', '2항차', '2027-04-30', steps('t2', 3, 18, 0));
   cs('t3', 'coa', 'voy', 'tpl-voyage', '3항차', '2027-05-20', steps('t3', 3, 18, 0));
   cs('b1', 'cob', 'past', 'tpl-po', '유상 부품 PO 3건', '', steps('b1', 6, 16, 11));

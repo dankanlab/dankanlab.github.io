@@ -9,7 +9,7 @@ function caseBadge(c, ci) {
 function caseSub(c) {
   var st = stageState(c), cur = curStep(c), a = [];
   if (c.kind === 'voy') { var ks = lotsOfOrder(c); if (ks.length) a.push((c.qty ? c.qty + '대 · ' : '') + (ks.length > 1 ? ks.length + '번 나눠 납품' : '한 번에 납품')); else if (c.qty) a.push(c.qty + '대'); }
-  if (isLot(c)) { a.push((c.qty ? c.qty + '대 · ' : '') + (c.date ? '희망 도착 ' : '') + rddLabel(c.date, 1)); }
+  if (isLot(c) || (c.kind === 'voy' && !lotsOfOrder(c).length)) { a.push((isLot(c) && c.qty ? c.qty + '대 · ' : '') + '출하 ' + (c.ship ? rddLabel(c.ship, 1) : '확인 필요') + ' · 반입 ' + (c.date ? rddLabel(c.date, 1) : '확인 필요')); }
   if (c.kind === 'past') a.push('지난 납품 건'); else if (c.kind === 'misc') a.push('종합'); else if (c.kind === 'new') a.push('신규 업체 준비');
   if (st === 'doing') a.push(cur.name); else if (st === 'unknown') a.push(isLot(c) ? '시작 전' : '단계 확인 필요'); else if (st === 'next') a.push('다음 단계 고르기'); else if (st === 'end') a.push('모든 단계 끝');
   var dd = ddText(c); if (dd && !(isLot(c) && dd === '일정 확인 필요')) a.push(dd);
@@ -114,13 +114,17 @@ function boardHtml() {
       '<th scope="col" style="width:4%;text-align:right">끝</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<button class="coaddrow" data-a="coNew">+ 업체 추가</button>';
   }
-  cos.forEach(function (co) { casesOf(co.id, false).forEach(function (c) { var r = isLot(c) && parseRdd(c.date); if (r && stageState(c) !== 'end') dues.push({ lot: 1, c: c, co: co, t: endOfDay(r.t), month: r.month }); }); });
+  cos.forEach(function (co) { casesOf(co.id, false).forEach(function (c) {
+    if (!(isLot(c) || (c.kind === 'voy' && !lotsOfOrder(c).length)) || stageState(c) === 'end') return;
+    var r = parseRdd(c.ship); if (r && !shipDone(c)) dues.push({ lot: 1, kd: 'ship', c: c, co: co, t: endOfDay(r.t), month: r.month });
+    r = parseRdd(c.date); if (r && !arrivedDone(c)) dues.push({ lot: 1, kd: 'date', c: c, co: co, t: endOfDay(r.t), month: r.month });
+  }); });
   dues.forEach(function (d) { if (!d.lot) d.t = d.it.due; });
   dues.sort(function (a, b) { return a.t - b.t; });
   var n = now(), strip = dues.slice(0, 6).map(function (d) {
     if (d.lot) {
       var ld = dayDiff(d.t, n), lch = ld < 0 ? '<span class="chip red">' + (-ld) + '일 지남</span>' : ld <= 7 ? '<span class="chip amber">' + (ld ? 'D-' + ld : 'D-day') + '</span>' : '';
-      return '<button class="dt" data-a="select" data-id="' + d.c.id + '"><span class="row"><strong class="nw" style="font-weight:700">' + esc(d.month ? rddLabel(d.c.date) : dayWord(d.t)) + '</strong><span class="chip blue">희망 도착</span>' + lch + '</span>' +
+      return '<button class="dt" data-a="select" data-id="' + d.c.id + '"><span class="row"><strong class="nw" style="font-weight:700">' + esc(d.month ? rddLabel(d.c[d.kd]) : dayWord(d.t)) + '</strong>' + (d.kd === 'ship' ? '<span class="chip in">출하</span>' : '<span class="chip cu">반입</span>') + (dateClash(d.c) ? '<span class="chip red">날짜 확인</span>' : '') + lch + '</span>' +
         '<span class="tx" style="flex:none;max-width:100%">' + esc(d.co.name + ' ' + caseTitle(d.c) + (d.c.qty ? ' ' + d.c.qty + '대' : '') + (curStep(d.c) ? ' · ' + curStep(d.c).name : '')) + '</span></button>';
     }
     var it = d.it, late = n > it.due, left = it.due - n, chip = '';
@@ -215,7 +219,7 @@ function caseHeadHtml(c, big) {
   var info = [t ? fmtFull(t).replace(/^(\d+)\.(\d+)\.(\d+)/, '$1.$2.$3') + (c.kind === 'voy' ? ' 납품' : '') : '', c.desc || '', c.ref || ''].filter(Boolean).join(' · ');
   var par = parentOf(c);
   var kn = par ? co.name + ' · ' + par.name + ' 의 납품 회차' : co.name + ' · ' + kindName(c.kind) + (tpl ? ' · ' + tpl.name : '');
-  if (par || c.kind === 'voy') info = [c.qty ? c.qty + '대' : '', par ? '희망 도착 ' + rddLabel(c.date) : '', c.desc || ''].filter(Boolean).join(' · ');
+  if (par || c.kind === 'voy') info = [c.qty ? c.qty + '대' : '', par || (c.kind === 'voy' && !lotsOfOrder(c).length) ? '출하 ' + (c.ship ? rddLabel(c.ship) : '확인 필요') + ' · 반입 ' + (c.date ? rddLabel(c.date) : '확인 필요') : '', c.desc || ''].filter(Boolean).join(' · ');
   return '<div class="row wrap mut s14"><span class="tx" style="flex:1 1 150px" title="' + esc(kn) + '">' + esc(kn) + '</span><div class="row sp" style="color:#15181D">' +
     (par ? '<button class="btn sm" data-a="select" data-id="' + par.id + '">주문 보기</button>' : '') + (big ? '' : '<button class="btn sm" data-a="tab" data-v="work">크게 보기</button>') +
     '<button class="btn sm" data-a="caseSteps" data-id="' + c.id + '" title="이 건의 단계만 바꿔. 틀은 그대로야">단계 수정</button>' +
@@ -291,7 +295,7 @@ function lotListHtml(o) {
   return h + ks.map(function (x) {
     var ci = caseItems(x.id), st = stageState(x), cur = curStep(x), dd = ddText(x), late = /지남/.test(dd) && st !== 'end';
     return '<div class="lr" data-a="select" data-id="' + x.id + '">' + caseBadge(x, ci) + '<strong class="nw">' + esc(x.name) + '</strong><span class="mut s14 nw">' + (x.qty ? esc(x.qty) + '대' : '') + '</span>' +
-      dateSelHtml(x.date, 'data-case="' + x.id + '"') +
+      '<span class="lds"><span class="dl in">출하</span>' + dateSelHtml(x.ship, 'data-case="' + x.id + '" data-k="ship"') + '</span><span class="lds"><span class="dl cu">반입</span>' + dateSelHtml(x.date, 'data-case="' + x.id + '" data-k="date"') + '</span>' + (dateClash(x) ? '<span class="chip red nw">반입이 출하보다 빠름</span>' : '') +
       '<span class="chip' + (late ? ' red' : st === 'end' ? ' green' : '') + ' nw">' + esc(st === 'end' ? '끝' : cur ? cur.name : '시작 전') + '</span>' +
       '<span class="mut s14 nw sp">' + (ci.me.length ? '내 ' + ci.me.length : '') + (ci.wait.length ? ' 기다림 ' + ci.wait.length : '') + '</span></div>';
   }).join('') + '</div>';
@@ -300,8 +304,8 @@ ACT.lotAdd = function (el) {
   var o = IX.cs[el.getAttribute('data-id')]; if (!o) return;
   var x; change(function () {
     var n = lotsOfOrder(o).length;
-    if (!n) { addLotCase(o, 0, o.qty || '', o.date || ''); n = 1; }   // 한 줄로 가던 주문을 나눔: 지금 내용이 1차
-    x = addLotCase(o, n, '', ''); o.closed = false; touch('cases', o);
+    if (!n) { addLotCase(o, 0, o.qty || '', o.date || '', o.ship || ''); n = 1; }   // 한 줄로 가던 주문을 나눔: 지금 내용이 1차
+    x = addLotCase(o, n, '', '', ''); o.closed = false; touch('cases', o);
   }, '회차를 더했어');
   if (x) { if (ui.fold) delete ui.fold[o.id]; selectCase(x.id, false, true); }
 };
