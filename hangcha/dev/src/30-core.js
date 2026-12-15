@@ -1,8 +1,8 @@
 /* ───────── 화면 상태 ───────── */
 var ui = { tab: 'board', sel: '', add: null, openItem: '', showDone: false, selStep: '', logFilter: 'all', modal: null, menu: false, pop: null, logAdd: { from: 'memo', text: '' }, showClosed: false };
 var rendering = false, pendingRender = false, lastKey = 0, composing = false;
-(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; ui.coFold = s.coFold && typeof s.coFold === 'object' ? s.coFold : {}; } })();
-function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab, fold: ui.fold || {}, coFold: ui.coFold || {} }); }
+(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; ui.coFold = s.coFold && typeof s.coFold === 'object' ? s.coFold : {}; ui.zoom = +s.zoom || 0; } })();
+function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab, fold: ui.fold || {}, coFold: ui.coFold || {}, zoom: ui.zoom || 0 }); }
 function typing() {
   var a = document.activeElement;
   if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.type === 'checkbox') return false;
@@ -42,6 +42,7 @@ function render() {
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { sc[el.getAttribute('data-sc')] = el.scrollTop; });
   if (ui.sel && !IX.cs[ui.sel]) ui.sel = '';
   if (ui.openItem && !IX.item[ui.openItem]) ui.openItem = '';
+  applyZoom();
   var html = appHtml(); rendering = true;
   try { root.innerHTML = lastHtml = html; } finally { rendering = false; }
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { var k = el.getAttribute('data-sc'); if (sc[k]) el.scrollTop = sc[k]; });
@@ -84,7 +85,7 @@ function headerHtml() {
     '<button class="btn hx" data-a="coNew">업체 추가</button>' +
     '<button class="btn" data-a="caseNew">건 추가</button>' +
     '<button class="btn pri hx" data-a="mailOpen">메일 붙이기</button>' +
-    '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
+    zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" style="padding:0 12px">더보기</button></div></header>';
 }
 function barsHtml() {
   var h = '';
@@ -223,3 +224,17 @@ ACT.home = function () {
   saveUi(); render();
   var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = 0; window.scrollTo(0, 0);
 };
+
+/* 화면 배율: 0 = 자동(넓은 화면일수록 작게), 나머지는 고른 값 */
+var ZOOMS = [1, 0.9, 0.8, 0.75, 0.67];
+function autoZoom() { var w = window.innerWidth; return w >= 3000 ? 0.75 : w >= 2300 ? 0.8 : w >= 1800 ? 0.9 : 1; }
+function curZoom() { return window.innerWidth <= 900 ? 1 : (ui.zoom || autoZoom()); }
+function applyZoom() { var z = curZoom(), d = document.documentElement; if (String(d.style.zoom || '1') !== String(z)) d.style.zoom = z === 1 ? '' : z; window.ZM = z; }
+function zoomCtl() {
+  if (window.innerWidth <= 900) return '';
+  var z = curZoom();
+  return '<span class="zm" title="화면 배율 (작게 하면 한 화면에 더 많이 보임)"><button class="btn" data-a="zoomStep" data-d="1" aria-label="작게">−</button><button class="btn zv" data-a="zoomAuto" title="자동으로 되돌리기">' + Math.round(z * 100) + '%' + (ui.zoom ? '' : ' 자동') + '</button><button class="btn" data-a="zoomStep" data-d="-1" aria-label="크게">+</button></span>';
+}
+ACT.zoomStep = function (el) { var z = curZoom(), d = +el.getAttribute('data-d'), i = 0; ZOOMS.forEach(function (v, k) { if (Math.abs(v - z) < Math.abs(ZOOMS[i] - z)) i = k; }); i = Math.max(0, Math.min(ZOOMS.length - 1, i + d)); ui.zoom = ZOOMS[i]; saveUi(); applyZoom(); render(); };
+ACT.zoomAuto = function () { ui.zoom = 0; saveUi(); applyZoom(); render(); };
+window.addEventListener('resize', function () { applyZoom(); });

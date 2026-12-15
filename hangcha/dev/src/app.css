@@ -491,3 +491,11 @@ tr.cfold td.cell{cursor:pointer}
 .bd .ln + .ln{margin-top:0}
 @media (min-width:2200px){ .side{width:620px} }
 .cs .pm{align-self:flex-start;margin-top:4px}
+
+.zm{display:inline-flex;align-items:center;gap:0}
+.zm .btn{padding:0 10px;border-radius:0;margin-left:-1px}
+.zm .btn:first-child{border-radius:8px 0 0 8px}
+.zm .btn:last-child{border-radius:0 8px 8px 0}
+.zm .zv{min-width:74px;font-variant-numeric:tabular-nums}
+.dmore{align-self:flex-start;margin-top:1px;padding:1px 6px;border:0;border-radius:6px;background:transparent;color:#56606E;font-size:13px;cursor:pointer}
+.dmore:hover{background:#E6EAEF}

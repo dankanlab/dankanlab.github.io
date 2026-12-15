@@ -35,7 +35,7 @@ function efPopHtml(p) {
   else if (k === 'mode') body = '<div style="padding:4px 8px 8px">' + modeBtns(c.mode, 'data-case="' + c.id + '"') + leadHint(c.mode) + '</div>';
   else body = '<div style="padding:4px 8px 8px;width:320px">' + dateSelHtml(c[k], 'data-case="' + c.id + '" data-k="' + k + '"') + (k === 'ship' && c.shipAuto ? '<small class="mut">지금은 반입일에서 자동으로 계산한 값이야. 고르면 그 값으로 고정돼.</small>' : '') + (dateClash(c) ? '<small style="color:#A31D15">반입이 출하보다 빠르거나 같아.</small>' : '') + '</div>';
   var lab = { qty: '대수', name: '이름', mode: '운송 방식', ship: '출하일 (우리)', date: '반입일 (고객사)' }[k];
-  return '<div class="pop efp" style="left:' + p.x + 'px;top:' + p.y + 'px"><div class="ph">' + esc(t) + ' · ' + lab + '</div>' + body + '</div>';
+  return '<div class="pop efp" style="left:' + zx(p.x) + 'px;top:' + zx(p.y) + 'px"><div class="ph">' + esc(t) + ' · ' + lab + '</div>' + body + '</div>';
 }
 CHG.efQty = function (el) { var c = IX.cs[el.getAttribute('data-case')]; if (!c) return; var v = el.value.replace(/[^\d]/g, ''); if (v === (c.qty || '')) return; change(function () { c.qty = v; touch('cases', c); }, '대수를 바꿨어'); };
 CHG.efName = function (el) { var c = IX.cs[el.getAttribute('data-case')]; if (!c) return; var v = el.value.trim(); if (!v || v === c.name) return; change(function () { c.name = v; touch('cases', c); }, '이름을 바꿨어'); };
@@ -141,9 +141,12 @@ function addBoxHtml() {
 }
 function cellHtml(c, side, list, done) {
   var adding = ui.add && ui.add.caseId === c.id && ui.add.side === side;
-  var lim = now() - 7 * DAY, recent = (done || []).filter(function (it) { return (it.doneAt || 0) > lim; }).slice(0, 5);
+  var lim = now() - 7 * DAY, recent = (done || []).filter(function (it) { return (it.doneAt || 0) > lim; }).slice(0, 8);
+  var dk = c.id + ':' + side, dOpen = ui.doneOpen && ui.doneOpen[dk], more = recent.length - 1;
+  if (!dOpen && more > 0) recent = recent.slice(0, 1);
   var h = '<td class="cell" data-a="addOpen" data-id="' + c.id + '" data-side="' + side + '"><div class="col">';
   h += list.length || recent.length ? nestItems(list.concat(recent)).map(function (it) { return lineHtml(it, 'board'); }).join('') : (adding ? '' : '<span class="none">없음</span>');
+  if (more > 0) h += '<button type="button" class="dmore" data-a="doneMore" data-k="' + dk + '">' + (dOpen ? '끝난 것 접기 ▴' : '끝난 것 ' + more + '개 더 ▾') + '</button>';
   h += adding ? addBoxHtml() : '';
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
   if (LF && LF.caseId === c.id && side !== colOf(LF)) h += '<button class="lnew" data-a="linkNew" data-side="' + side + '">+ 다음 ' + (side === 'wait' ? '답 기다림' : '내 차례') + ' 쓰고 바로 잇기</button>';
@@ -569,13 +572,13 @@ function popHtml() {
   if (ui.pop.type === 'item') {
     var it = IX.item[ui.pop.id]; if (!it) return '';
     var g = groupIds(it).length;
-    return '<div class="pop" style="left:' + ui.pop.x + 'px;top:' + ui.pop.y + 'px"><div class="ph tx" style="max-width:260px">' + esc(itemText(it)) + '</div>' +
+    return '<div class="pop" style="left:' + zx(ui.pop.x) + 'px;top:' + zx(ui.pop.y) + 'px"><div class="ph tx" style="max-width:260px">' + esc(itemText(it)) + '</div>' +
       '<button data-a="linkStart" data-id="' + it.id + '">연결하기</button>' +
       (it.ref && IX.item[it.ref] ? '<button data-a="unlink" data-id="' + it.id + '">연결 끊기</button>' : g ? '<button data-a="unlinkAll" data-id="' + it.id + '">이 줄에 이어진 것 모두 끊기</button>' : '') + '</div>';
   }
   var p = ui.pop, c = IX.cs[p.caseId], s = c && stepById(c, p.stepId); if (!s) return '';
   var B = function (v, t) { return '<button data-a="stepSet" data-v="' + v + '">' + t + '</button>'; };
-  return '<div class="pop" style="left:' + p.x + 'px;top:' + p.y + 'px"><div class="ph">' + esc(s.no + ' ' + s.name) + (s.orphan ? ' · 틀에서 빠짐' : '') + '</div>' +
+  return '<div class="pop" style="left:' + zx(p.x) + 'px;top:' + zx(p.y) + 'px"><div class="ph">' + esc(s.no + ' ' + s.name) + (s.orphan ? ' · 틀에서 빠짐' : '') + '</div>' +
     (s.note ? '<div class="ph" style="font-weight:400;padding-top:0">' + esc(s.note) + '</div>' : '') +
     B('now', '여기가 지금 단계 (앞은 완료로)') + (s.st !== 'doing' ? B('doing', '진행 중으로만') : '') + (s.st !== 'done' ? B('done', '완료로') : '') + (s.st !== 'skip' ? B('skip', '건너뜀으로') : '') + (s.st !== 'todo' ? B('todo', '안 함으로') : '') + '</div>';
 }
@@ -645,17 +648,17 @@ function drawLinks() {
   var gid = hoverGroup || (ui.linkFrom && IX.item[ui.linkFrom] ? (linkRoot(IX.item[ui.linkFrom]) || IX.item[ui.linkFrom]).id : '') || (ui.openItem && IX.item[ui.openItem] && linkRoot(IX.item[ui.openItem]) ? linkRoot(IX.item[ui.openItem]).id : '');
   svg.innerHTML = '';
   [].forEach.call(box.querySelectorAll('.ln.hl'), function (x) { x.classList.remove('hl'); });
-  var B = box.getBoundingClientRect(), ox = box.scrollLeft - B.left, oy = box.scrollTop - B.top;
+  var B = zr(box), ox = box.scrollLeft - B.left, oy = box.scrollTop - B.top;
   svg.setAttribute('width', box.scrollWidth); svg.setAttribute('height', box.scrollHeight);
   var lo = '', hi = '';
   Object.keys(IX.kids).forEach(function (rid) {
     var root = IX.item[rid]; if (!root || root.del) return;
     var pEl = box.querySelector('.ln[data-id="' + rid + '"]'); if (!pEl) return;
-    var on = topOf(root).id === gid, col = linkColor(root), P = pEl.getBoundingClientRect(), html = '';
+    var on = topOf(root).id === gid, col = linkColor(root), P = zr(pEl), html = '';
     if (on) pEl.classList.add('hl');
     IX.kids[rid].forEach(function (k) {
       var cEl = box.querySelector('.ln[data-id="' + k + '"]'); if (!cEl) return; if (on) cEl.classList.add('hl');
-      var C = cEl.getBoundingClientRect(), sameCol = Math.abs(C.left - P.left) < 4;
+      var C = zr(cEl), sameCol = Math.abs(C.left - P.left) < 4;
       var x1, y1 = P.top + P.height / 2 + oy, x2, y2 = C.top + C.height / 2 + oy, d, dir = 1;
       if (sameCol) { x1 = P.left + ox + 2; x2 = C.left + ox + 2; var bx = x1 - 16; d = 'M' + x1 + ' ' + y1 + ' C' + bx + ' ' + y1 + ' ' + bx + ' ' + y2 + ' ' + (x2 - 6) + ' ' + y2; }
       else { var lr = C.left > P.left; dir = lr ? 1 : -1; x1 = (lr ? P.right : P.left) + ox; x2 = (lr ? C.left : C.right) + ox; var m = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m + ' ' + y1 + ' ' + m + ' ' + y2 + ' ' + (x2 - 6 * dir) + ' ' + y2; }
@@ -774,3 +777,9 @@ document.addEventListener('click', function (e) {
   }
   nmTap = { id: id, t: n };
 }, true);
+
+ACT.doneMore = function (el, e) { if (e) e.stopPropagation(); var k = el.getAttribute('data-k'); ui.doneOpen = ui.doneOpen || {}; if (ui.doneOpen[k]) delete ui.doneOpen[k]; else ui.doneOpen[k] = 1; render(); };
+
+/* 화면 배율(zoom) 보정: 화면 좌표 → 배율 안 좌표 */
+function zx(v) { return Math.round(v / (window.ZM || 1)); }
+function zr(el) { var r = el.getBoundingClientRect(), z = window.ZM || 1; return { left: r.left / z, right: r.right / z, top: r.top / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z }; }
