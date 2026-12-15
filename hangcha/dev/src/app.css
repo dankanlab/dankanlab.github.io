@@ -396,9 +396,9 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 /* 흐름에서 지난 줄(뒤에 다음 줄이 있는 줄)은 흐리게, 그 흐름에 올리거나 펼치면 다시 진하게 */
 
 /* 흐름마다(첫 줄 기준) 연한 바탕 + 왼쪽 색 띠 */
-.ln.inch{background:color-mix(in srgb,var(--lc) 8%,#fff);box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lc) 60%,#fff)}
+.ln.inch{background:transparent;box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lc) 70%,#fff)}
 /* 흐름 색은 한 가지 연한 색으로 같게. 지금 차례(흐름 맨 끝의 안 끝난 줄)만 테두리를 진하게 */
-.ln.inch.t3:not(.done){box-shadow:inset 4px 0 0 var(--lc),inset 0 0 0 1px color-mix(in srgb,var(--lc) 45%,#fff)}
+.ln.inch.t3:not(.done){box-shadow:inset 3px 0 0 var(--lc)}
 .ln.inch.late{background:#FDECEA}
 .ln.inch.open,.ln.inch.lsrc{box-shadow:inset 0 0 0 2px #2459D9}
 .home{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 6px;margin-left:-6px;border-radius:8px;cursor:pointer;color:inherit;font:inherit}
@@ -447,3 +447,19 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 @media (max-width:700px){ .lotrow .lds,.lr .lds{padding-left:0} }
 .mdb{display:inline-flex;gap:4px;flex:none}
 .mdb .fl{height:28px;padding:0 10px}
+/* 전체 판에서 바로 고치는 칸 */
+.efs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ef{height:24px;padding:0 8px;border-radius:6px;border:1px solid #D5DAE1;background:#fff;font-size:12.5px;color:#3F4753;cursor:pointer;white-space:nowrap}
+.ef:hover{border-color:#2459D9;color:#1C46AE}
+.ef.in{background:#EAF8F5;border-color:#B8E3DB;color:#0E5E57}
+.ef.cu{background:#F5EFFE;border-color:#DDCDF7;color:#5A2CA0}
+.ef.q{border-style:dashed;color:#7A828E}
+.ef.bad{background:#FDECEA;border-color:#F2B8B2;color:#A31D15}
+.efp{min-width:0}
+.efp .dsel{width:100%}
+.efp .dsel .inp{height:32px}
+
+/* 바탕색은 급한 것만: 지남 빨강(위), 오늘 · 곧 노랑 */
+.ln.soon{background:#FFF6E0}
+.ln.soon.inch{background:#FFF6E0}
+.ln.soon .qa{background:linear-gradient(90deg,rgba(255,246,224,0),#FFF6E0 12px)}

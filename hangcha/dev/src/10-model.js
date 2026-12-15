@@ -107,9 +107,14 @@ function reindex() {
   doc.items.forEach(function (r) { if (!r.del && IX.cs[r.caseId]) { IX.item[r.id] = r; (IX.itemsBy[r.caseId] = IX.itemsBy[r.caseId] || []).push(r); } });
   doc.logs.forEach(function (r) { if (!r.del && IX.cs[r.caseId]) (IX.logsBy[r.caseId] = IX.logsBy[r.caseId] || []).push(r); });
   IX.kids = {};
-  doc.items.forEach(function (r) { if (IX.item[r.id] && r.ref && IX.item[r.ref] && IX.item[r.ref].caseId === r.caseId) (IX.kids[r.ref] = IX.kids[r.ref] || []).push(r.id); });
+  doc.items.forEach(function (r) { if (IX.item[r.id]) predIds(r).forEach(function (pid) { if (IX.item[pid] && IX.item[pid].caseId === r.caseId) (IX.kids[pid] = IX.kids[pid] || []).push(r.id); }); });
   doc.notes.forEach(function (r) { if (!r.del && IX.cs[r.caseId]) IX.note[r.id] = r; });
 }
+/* 앞 줄: it.ref(첫 앞 줄) + it.also(같은 줄로 모이는 다른 앞 줄들). 내 차례 여러 개 → 답 기다림 하나 가능 */
+function predIds(it) { var a = []; if (it.ref) a.push(it.ref); (Array.isArray(it.also) ? it.also : []).forEach(function (x) { if (x && a.indexOf(x) < 0) a.push(x); }); return a; }
+function hasPred(it, id) { return predIds(it).indexOf(id) >= 0; }
+function dropPred(it, id) { if (it.ref === id) { var al = Array.isArray(it.also) ? it.also.filter(function (x) { return x !== id; }) : []; it.ref = al.shift() || ''; it.also = al; } else if (Array.isArray(it.also)) it.also = it.also.filter(function (x) { return x !== id; }); }
+function addPred(it, id) { if (hasPred(it, id)) return; if (!it.ref) it.ref = id; else it.also = (Array.isArray(it.also) ? it.also : []).concat([id]); }
 function meta() { return doc.meta.filter(function (r) { return r.id === 'meta'; })[0] || (doc.meta.push({ id: 'meta', u: 0, ownDomains: '', lastExport: 0 }), doc.meta[doc.meta.length - 1]); }
 function companies() { return Object.keys(IX.company).map(function (k) { return IX.company[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name); }); }
 function templates() { return Object.keys(IX.tpl).map(function (k) { return IX.tpl[k]; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); }

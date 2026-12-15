@@ -85,7 +85,7 @@ CHG.dsel = function (el) {
     render(); return;
   }
   var k = box.getAttribute('data-k') === 'ship' ? 'ship' : 'date';
-  var c = IX.cs[cid]; if (c) change(function () { c[k] = v; if (k === 'ship') c.shipAuto = 0; else autoShip(c, 'date'); touch('cases', c); });
+  var c = IX.cs[cid]; if (c) change(function () { c[k] = v; if (k === 'ship') c.shipAuto = 0; else autoShip(c, 'date'); touch('cases', c); }, (k === 'ship' ? '출하일' : '반입일') + '을 바꿨어');
 };
 function modeBtns(cur, attrs) {
   return '<span class="mdb" data-a="noop">' + MODES.map(function (x) { return '<button type="button" class="fl' + (cur === x[0] ? ' on' : '') + '" data-a="shipMode" data-v="' + x[0] + '" ' + attrs + '>' + x[1] + '</button>'; }).join('') + '</span>';
@@ -95,7 +95,7 @@ ACT.shipMode = function (el, e) {
   var v = el.getAttribute('data-v'), mp = el.getAttribute('data-mp'), cid = el.getAttribute('data-case');
   var set = function (o, dk) { o.mode = o.mode === v ? '' : v; if (o.shipAuto) o.ship = ''; autoShip(o, dk); };
   if (mp) { var o = ui; mp.split('.').forEach(function (p) { o = o && o[p]; }); if (o) set(o, el.getAttribute('data-dk') || 'date'); render(); return; }
-  var c = IX.cs[cid]; if (c) change(function () { set(c, 'date'); touch('cases', c); });
+  var c = IX.cs[cid]; if (c) change(function () { set(c, 'date'); touch('cases', c); }, '운송 방식을 바꿨어');
 };
 function leadHint(mode) { return mode && leadDays(mode) == null ? '<small class="mut">더보기 &gt; 설정에서 ' + modeName(mode) + '이 며칠 걸리는지 넣으면 출하일을 반입일에서 거꾸로 채워줘.</small>' : ''; }
 function addLotCase(o, i, qty, date, ship, mode, shipAuto) {
