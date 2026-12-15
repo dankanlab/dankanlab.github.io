@@ -926,3 +926,6 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .ln:hover>.xdel,.ln:focus-within>.xdel,.xdel:focus-visible{visibility:visible}
 @media (hover:hover){.ln{padding-right:30px}}
 
+.bd tbody tr.cohr>th{position:relative;padding-right:34px}
+.bd tbody tr.cohr>th>.xdel{right:6px}
+.bd tbody tr.cohr:hover>th>.xdel{visibility:visible}

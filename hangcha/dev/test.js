@@ -590,6 +590,16 @@ T['사람 목록: 회신 대기 줄에 담당자를 한 번 적으면 다음엔 
   assert.deepEqual(h.errors, []); await h.close();
 };
 
+T['업체 머리줄: 올리면 붉은 ✕, 누르면 업체째 지워지고 Ctrl+Z로 건 · 안건까지 그대로 살아남'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const n0 = await p.locator('.coname').count(), r0 = await p.locator('.bd tbody tr[data-a="select"]').count(), l0 = await p.locator('.bd .ln').count();
+  const hr = p.locator('tr.cohr').first(); await hr.hover(); await hr.locator('.xdel').click(); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.ov').count(), 0); assert.equal(await p.locator('.coname').count(), n0 - 1);
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.coname').count(), n0); assert.equal(await p.locator('.bd tbody tr[data-a="select"]').count(), r0); assert.equal(await p.locator('.bd .ln').count(), l0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
 (async () => {
   const only = process.argv[2]; let fail = 0;
   for (const k of Object.keys(T)) {
