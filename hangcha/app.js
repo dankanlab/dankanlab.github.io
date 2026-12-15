@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":35};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":36};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -794,7 +794,7 @@ document.addEventListener('click', function (e) {
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
-  if (!el) return;
+  if (!el) { if (ui.sel && t.closest('.bpanel') && !t.closest('input,textarea,select,a,button,label')) clearSel(); return; }   // 전체 판 빈 자리 → 고른 줄 풀기
   var fn = ACT[el.getAttribute('data-a')];
   if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
   if (wasEdit && document.querySelector('.tedit')) render();
@@ -879,7 +879,8 @@ ACT.doLogout = function () { ui.modal = null; logout(); };
 ACT.syncRetry = function () { closeFloat(); backoff = 0; auth.fail = auth.fail === 'scope' ? auth.fail : ''; if (SY.state === 'noapi' || SY.state === 'err') SY.state = 'wait'; lsSet('hc_silent_at', 0); syncNow(); render(); };
 ACT.closeModal = function () { ui.modal = null; render(); };
 ACT.ovClick = function (el, e) { if (e.target === el && ui.modal && ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } };
-ACT.select = function (el) { var id = el.getAttribute('data-id'); if (ui.sel === id && !ui.editCase) { ui.sel = ''; ui.openItem = ''; ui.drawer = false; saveUi(); render(); return; } selectCase(id); };
+function clearSel() { ui.sel = ''; ui.openItem = ''; ui.drawer = false; ui.add = null; saveUi(); render(); }
+ACT.select = function (el) { var id = el.getAttribute('data-id'); if (ui.sel === id && !ui.editCase) { clearSel(); return; } selectCase(id); };
 function selectCase(id, keepItem, noDrawer) {
   ui.drawer = !noDrawer;
   if (ui.sel !== id) { ui.showDone = false; ui.selStep = ''; ui.logAdd.text = ''; if (!keepItem) ui.openItem = ''; }
@@ -1388,6 +1389,7 @@ ACT.noteInput = function (el) {
 ui.qadd = { me: '', wait: '' }; ui.itLog = { from: 'memo', text: '' };
 ACT.noop = function () {};
 ACT.addOpen = function (el, e) {
+  if (el.tagName === 'TD' && el.querySelector('.qline')) { var tr = el.closest('tr[data-id]'); if (tr) ACT.select(tr); return; }   // 입력줄이 늘 있는 칸의 빈 자리 = 줄 빈 자리(고르기/풀기)
   var id = el.getAttribute('data-id'), side = el.getAttribute('data-side');
   if (ui.add && ui.add.caseId === id && ui.add.side === side) return;
   ui.add = { caseId: id, side: side, text: '', who: '', until: '', after: '', afterText: '', noParse: false };

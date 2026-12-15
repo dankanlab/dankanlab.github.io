@@ -153,7 +153,7 @@ document.addEventListener('click', function (e) {
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
-  if (!el) return;
+  if (!el) { if (ui.sel && t.closest('.bpanel') && !t.closest('input,textarea,select,a,button,label')) clearSel(); return; }   // 전체 판 빈 자리 → 고른 줄 풀기
   var fn = ACT[el.getAttribute('data-a')];
   if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
   if (wasEdit && document.querySelector('.tedit')) render();
@@ -238,7 +238,8 @@ ACT.doLogout = function () { ui.modal = null; logout(); };
 ACT.syncRetry = function () { closeFloat(); backoff = 0; auth.fail = auth.fail === 'scope' ? auth.fail : ''; if (SY.state === 'noapi' || SY.state === 'err') SY.state = 'wait'; lsSet('hc_silent_at', 0); syncNow(); render(); };
 ACT.closeModal = function () { ui.modal = null; render(); };
 ACT.ovClick = function (el, e) { if (e.target === el && ui.modal && ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } };
-ACT.select = function (el) { var id = el.getAttribute('data-id'); if (ui.sel === id && !ui.editCase) { ui.sel = ''; ui.openItem = ''; ui.drawer = false; saveUi(); render(); return; } selectCase(id); };
+function clearSel() { ui.sel = ''; ui.openItem = ''; ui.drawer = false; ui.add = null; saveUi(); render(); }
+ACT.select = function (el) { var id = el.getAttribute('data-id'); if (ui.sel === id && !ui.editCase) { clearSel(); return; } selectCase(id); };
 function selectCase(id, keepItem, noDrawer) {
   ui.drawer = !noDrawer;
   if (ui.sel !== id) { ui.showDone = false; ui.selStep = ''; ui.logAdd.text = ''; if (!keepItem) ui.openItem = ''; }

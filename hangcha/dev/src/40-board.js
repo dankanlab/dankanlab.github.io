@@ -460,6 +460,7 @@ ACT.noteInput = function (el) {
 ui.qadd = { me: '', wait: '' }; ui.itLog = { from: 'memo', text: '' };
 ACT.noop = function () {};
 ACT.addOpen = function (el, e) {
+  if (el.tagName === 'TD' && el.querySelector('.qline')) { var tr = el.closest('tr[data-id]'); if (tr) ACT.select(tr); return; }   // 입력줄이 늘 있는 칸의 빈 자리 = 줄 빈 자리(고르기/풀기)
   var id = el.getAttribute('data-id'), side = el.getAttribute('data-side');
   if (ui.add && ui.add.caseId === id && ui.add.side === side) return;
   ui.add = { caseId: id, side: side, text: '', who: '', until: '', after: '', afterText: '', noParse: false };
