@@ -1,8 +1,8 @@
 /* ───────── 화면 상태 ───────── */
 var ui = { tab: 'board', sel: '', add: null, openItem: '', showDone: false, selStep: '', logFilter: 'all', modal: null, menu: false, pop: null, logAdd: { from: 'memo', text: '' }, showClosed: false };
 var rendering = false, pendingRender = false, lastKey = 0, composing = false;
-(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; } })();
-function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab, fold: ui.fold || {} }); }
+(function () { var s = lsGet('hc_ui', null); if (s) { ui.tab = s.tab === 'work' ? 'work' : 'board'; ui.sel = s.sel || ''; ui.sideTab = s.sideTab === 'notes' ? 'notes' : 'items'; ui.fold = s.fold && typeof s.fold === 'object' ? s.fold : {}; ui.coFold = s.coFold && typeof s.coFold === 'object' ? s.coFold : {}; } })();
+function saveUi() { lsSet('hc_ui', { tab: ui.tab, sel: ui.sel, sideTab: ui.sideTab, fold: ui.fold || {}, coFold: ui.coFold || {} }); }
 function typing() {
   var a = document.activeElement;
   if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.type === 'checkbox') return false;
@@ -133,11 +133,14 @@ document.addEventListener('click', function (e) {
   var t = e.target;
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],#toast')) { closeFloat(); render(); return; } }
+  var wasEdit = false;
+  if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
   if (!el) return;
   var fn = ACT[el.getAttribute('data-a')];
   if (fn) { if (el.tagName === 'A') e.preventDefault(); fn(el, e); }
+  if (wasEdit && document.querySelector('.tedit')) render();
 });
 document.addEventListener('change', function (e) {
   var el = e.target.closest('[data-c]'); if (!el) return;
@@ -156,6 +159,7 @@ document.addEventListener('keydown', function (e) {
   lastKey = Date.now();
   var el = e.target;
   if (e.key === 'Escape') {
+    if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }
     if (closeFloat()) { render(); return; }
     if (ui.modal) { if (ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } return; }

@@ -466,3 +466,28 @@ svg.links{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:
 .ln.soon{background:#FFF6E0}
 .ln.soon.inch{background:#FFF6E0}
 .ln.soon .qa{background:linear-gradient(90deg,rgba(255,246,224,0),#FFF6E0 12px)}
+/* 하위 일 */
+.ln.subl{margin-left:22px}
+.ln.subl::after{content:'';position:absolute;left:-12px;top:-4px;height:19px;width:9px;border-left:1.5px solid #C3CAD3;border-bottom:1.5px solid #C3CAD3;border-bottom-left-radius:4px;pointer-events:none}
+.subc{cursor:pointer;height:20px;padding:0 7px;font-size:12px}
+.ln.drop-sub{box-shadow:inset 0 0 0 2px #2459D9}
+@media (hover:none){
+  .ln .qa{display:flex;position:static;background:none;padding-left:0;margin-left:auto}
+  .ln .qa button:not([data-a="itemMore"]){display:none}
+  .ln .qa [data-a="itemMore"]{width:34px;height:30px;padding:0}
+}
+.tedit{flex:1;min-width:0;height:28px;padding:0 6px}
+/* 접기 +/- */
+.coh{display:flex;align-items:center;gap:6px;min-width:0}
+.coh .coname{min-width:0}
+.pm{flex:none;width:20px;height:20px;padding:0;border:1px solid #CDD3DB;border-radius:4px;background:#fff;color:#3F4753;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pm:hover{border-color:#2459D9;color:#1C46AE}
+.cs .pm{margin-top:3px}
+tr.cofold td,tr.cofold th{padding-top:8px;padding-bottom:8px}
+tr.cfold td.cell{cursor:pointer}
+/* 촘촘하게: 한 화면에 더 많이 */
+.bd tbody th,.bd tbody td{padding:6px 10px}
+.ln{min-height:27px}
+.bd .ln + .ln{margin-top:0}
+@media (min-width:2200px){ .side{width:620px} }
+.cs .pm{align-self:flex-start;margin-top:4px}
