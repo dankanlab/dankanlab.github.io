@@ -1,7 +1,7 @@
 /* 항차 상황판 · 소스는 src/ 에 있어. 이 파일은 build.js 가 묶은 것 */
 (function () {
 'use strict';
-window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":39};
+window.HC_CONFIG = {"clientId":"834578695151-gafmlsms6nje66428kmftb45q2pvcpno.apps.googleusercontent.com","contact":"dankanlab@gmail.com","build":40};
 /* ───────── 도구 ───────── */
 var CFG = window.HC_CONFIG || {};
 var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
@@ -748,8 +748,6 @@ function headerHtml() {
     '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
     '<span class="hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
     '<div class="hr"><span id="sync">' + syncHtml() + '</span>' +
-    '<button class="btn" data-a="caseNew" title="주문 · 건 추가">' + ICO.plus + '건 추가</button>' +
-    '<button class="btn pri hx" data-a="mailOpen" title="받은 메일 · 보낸 메일을 붙여서 건과 단계에 정리">' + ICO.mail + '메일 붙이기</button>' +
     zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" title="업체 추가 · 단계 수정 · 내보내기 · 설정">더보기</button></div></header>';
 }
 function barsHtml() {
@@ -765,7 +763,8 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
-    '<hr><button class="mob" data-a="mailOpen">메일 붙이기</button>' +
+    '<hr><button data-a="mailOpen">메일 붙이기 <span class="mut">제목으로 건을 찾아 붙임</span></button>' +
+    '<button data-a="caseNew">건 추가 <span class="mut">업체 골라서</span></button>' +
     '<button data-a="coNew">업체 추가</button>' +
     '<button data-a="companies">업체 관리 <span class="mut">이름 · 순서 · 메일 주소</span></button>' +
     '<button data-a="tplEdit">단계 수정 <span class="mut">단계 틀</span></button>' +
@@ -805,6 +804,7 @@ document.addEventListener('click', function (e) {
   var wasEdit = false;
   if (ui.waitPick && !t.closest('.lwait')) { ui.waitPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.mailIt && !t.closest('.mbox,.lmail')) { ui.mailIt = ''; if (!t.closest('[data-a]')) { render(); return; } }
+  if (ui.coAdd && !t.closest('.coadd2')) { ui.coAdd = false; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
@@ -849,6 +849,7 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.editCase) { ui.editCase = ''; render(); return; }
+    if (ui.coAdd) { ui.coAdd = false; render(); return; }
     if (ui.mailIt) { ui.mailIt = ''; render(); return; }
     if (ui.waitPick) { ui.waitPick = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }
@@ -1177,7 +1178,7 @@ function boardHtml() {
     var nCase = cs.filter(function (c) { return !isLot(c); }).length, tot = sumOf(cs);
     var g = { h: '', me: 0, cu: 0, inn: 0, w: 62 }; groups.push(g);
     urg.late += tot.late; urg.soon += tot.soon;
-    g.h += '<tr class="cohr' + (coOpen ? '' : ' cofold') + '" data-a="coFold" data-id="' + co.id + '"><th scope="rowgroup" colspan="4"><div class="cohw">' + pm(coOpen, 'coFold', co.id, '업체') + '<strong class="coname" title="' + esc(co.name) + '">' + esc(co.name) + '</strong>' + (co.full ? '<span class="cofull" title="' + esc(co.full) + '">' + esc(co.full) + '</span>' : '') + '<span class="cocnt">건 ' + nCase + '</span>' + '<button class="coadd" data-a="newCaseOpen" data-co="' + co.id + '" title="' + esc(co.name) + '에 새 건(주문 · PO)을 바로 한 줄 만들고 이름을 써">' + ICO.plus + '건 추가</button>' + (coOpen ? '' : '<span class="foldtag">접힘</span>' + sumChips(tot)) + (function () { var ls = (co.contact || '').split('\n').filter(Boolean); return '<button type="button" class="cocon' + (ls.length ? '' : ' empty') + '" data-a="coEdit" data-id="' + co.id + '" title="' + esc(ls.length ? ls.join('\n') + '\n(눌러서 업체 정보 고치기)' : '정식 이름 · 담당자 연락처 넣기') + '">' + (ls.length ? '<span class="tx">' + esc(ls.join('  ·  ')) + '</span>' : '+ 정식 이름 · 담당자') + '</button>'; })() + '</div></th></tr>';
+    g.h += '<tr class="cohr' + (coOpen ? '' : ' cofold') + '" data-a="coFold" data-id="' + co.id + '"><th scope="rowgroup" colspan="4"><div class="cohw">' + pm(coOpen, 'coFold', co.id, '업체') + '<strong class="coname" title="' + esc(co.name) + '">' + esc(co.name) + '</strong>' + (co.full ? '<span class="cofull" title="' + esc(co.full) + '">' + esc(co.full) + '</span>' : '') + '<button class="coadd" data-a="newCaseOpen" data-co="' + co.id + '" title="' + esc(co.name) + '에 새 건 한 줄 추가" aria-label="' + esc(co.name) + '에 새 건 추가">' + ICO.plus + '</button>' + (coOpen ? '' : '<span class="foldtag">접힘</span>' + sumChips(tot)) + (function () { var ls = (co.contact || '').split('\n').filter(Boolean); return '<button type="button" class="cocon' + (ls.length ? '' : ' empty') + '" data-a="coEdit" data-id="' + co.id + '" title="' + esc(ls.length ? ls.join('\n') + '\n(눌러서 업체 정보 고치기)' : '정식 이름 · 담당자 연락처 넣기') + '">' + (ls.length ? '<span class="tx">' + esc(ls.join('  ·  ')) + '</span>' : '+ 정식 이름 · 담당자') + '</button>'; })() + '</div></th></tr>';
     if (!cs.length) { g.h += '<tr data-a="newCaseOpen" data-co="' + co.id + '"><td colspan="4"><span class="none">아직 건이 없어. 위의 + 건 추가를 누르면 바로 한 줄 생겨.</span></td></tr>'; g.w += 45; return; }
     if (!coOpen) { g.me = tot.me; g.cu = tot.cu; g.inn = tot.inn; return; }
     var shown = cs.filter(function (c) { var p = parentOf(c); return !(p && !p.closed === !c.closed && p.companyId === co.id && isFolded(p) && ui.sel !== c.id); });
@@ -1218,11 +1219,11 @@ function boardHtml() {
       cur.h += (cur.h ? '<tr class="cogap" aria-hidden="true"><td colspan="4"></td></tr>' : '') + g.h; cur.me += g.me; cur.cu += g.cu; cur.inn += g.inn; cur.w += g.w; rest -= g.w;
     });
     body = '<div class="bcols">' + cols.map(function (c) {
-      return '<table class="bd"><thead><tr><th scope="col" class="c-case">건</th>' +
+      return '<table class="bd"><thead><tr><th scope="col" class="c-case">' + coAddHtml() + '</th>' +
         '<th scope="col" class="c-cu"><span class="hl">' + ICO_L + '고객 회신 대기</span></th>' +
         '<th scope="col" class="c-me"><span class="hl">내 차례</span></th>' +
         '<th scope="col" class="c-in"><span class="hl">내부 회신 대기' + ICO_R + '</span></th></tr></thead><tbody>' + c.h + '</tbody></table>';
-    }).join('') + '</div><button class="coaddrow" data-a="coNew">' + ICO.plus + '업체 추가</button>';
+    }).join('') + '</div>';
   }
   lastCols = boardCols();
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
@@ -2065,6 +2066,23 @@ ENT.subAdd = function (el) {
   change(function () { addSubCase(par, name); if (ui.fold) delete ui.fold[par.id]; saveUi(); }, '하위 건을 만들었어: ' + name);
 };
 
+/* 업체 추가: 판 왼쪽 위(칸 머리의 건 칸)에서 바로. 누르면 그 자리가 입력칸이 되고 Enter로 맨 위에 업체가 생김 (창 없음) */
+function coAddHtml() {
+  if (ui.coAdd) return '<span class="coadd2"><input class="inp coinp" data-fk="coAddName" data-e="coAddSave" placeholder="업체 이름 입력하고 Enter" aria-label="새 업체 이름"></span>';
+  return '<button type="button" class="coplus" data-a="coAddOpen" title="업체 추가">' + ICO.plus + '업체</button>';
+}
+ACT.coAddOpen = function (el, e) { if (e) e.stopPropagation(); closeFloat(); ui.coAdd = true; ui.focus = 'coAddName'; render(); };
+ENT.coAddSave = function (el) {
+  var name = (el.value || '').replace(/\s+/g, ' ').trim();
+  if (!name) { ui.coAdd = false; render(); return; }
+  var ex = companies().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  if (ex) { toast('이미 있는 업체야: ' + ex.name); return; }
+  ui.coAdd = false;
+  var top = companies().reduce(function (a, x) { return Math.min(a, x.order || 0); }, 1);
+  change(function () { put('companies', { id: uid(), name: name, full: '', contact: '', order: top - 1, domains: '' }); }, '업체를 만들었어: ' + name);
+  setTimeout(function () { var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = 0; }, 50);
+};
+
 /* ───────── 건 작업판 (D안) ───────── */
 function allOpen() {
   var out = [];
@@ -2132,7 +2150,7 @@ function workListHtml() {
   var h = '<section class="panel wlist"><div class="ptool"><h2 class="pt">업체별 건</h2><span class="hint">숫자가 지금 단계</span></div><div class="scroll" data-sc="wl" style="flex:1">';
   companies().forEach(function (co) {
     var cs = casesOf(co.id, false);
-    h += '<div class="grp"><strong title="' + esc(co.name) + '">' + esc(co.name) + '</strong><span class="cocnt sp">건 ' + cs.length + '</span><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="주문 · 건 추가" aria-label="' + esc(co.name) + '에 건 추가">' + ICO.plus + '</button></div>';
+    h += '<div class="grp"><strong title="' + esc(co.name) + '">' + esc(co.name) + '</strong><span class="sp"></span><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="주문 · 건 추가" aria-label="' + esc(co.name) + '에 건 추가">' + ICO.plus + '</button></div>';
     cs.forEach(function (c) {
       var ci = caseItems(c.id), lateN = ci.me.concat(ci.wait).filter(isLate).length, first = ci.me[0] || ci.wait[0];
       var flag = lateN ? '<span class="chip red">지남 ' + lateN + '</span>' : (ci.me.length || ci.wait.length) ? '<span class="chip">' + (ci.me.length ? '내 차례 ' + ci.me.length : '기다림 ' + ci.wait.length) + '</span>' : '';

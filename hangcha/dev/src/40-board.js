@@ -229,7 +229,7 @@ function boardHtml() {
     var nCase = cs.filter(function (c) { return !isLot(c); }).length, tot = sumOf(cs);
     var g = { h: '', me: 0, cu: 0, inn: 0, w: 62 }; groups.push(g);
     urg.late += tot.late; urg.soon += tot.soon;
-    g.h += '<tr class="cohr' + (coOpen ? '' : ' cofold') + '" data-a="coFold" data-id="' + co.id + '"><th scope="rowgroup" colspan="4"><div class="cohw">' + pm(coOpen, 'coFold', co.id, '업체') + '<strong class="coname" title="' + esc(co.name) + '">' + esc(co.name) + '</strong>' + (co.full ? '<span class="cofull" title="' + esc(co.full) + '">' + esc(co.full) + '</span>' : '') + '<span class="cocnt">건 ' + nCase + '</span>' + '<button class="coadd" data-a="newCaseOpen" data-co="' + co.id + '" title="' + esc(co.name) + '에 새 건(주문 · PO)을 바로 한 줄 만들고 이름을 써">' + ICO.plus + '건 추가</button>' + (coOpen ? '' : '<span class="foldtag">접힘</span>' + sumChips(tot)) + (function () { var ls = (co.contact || '').split('\n').filter(Boolean); return '<button type="button" class="cocon' + (ls.length ? '' : ' empty') + '" data-a="coEdit" data-id="' + co.id + '" title="' + esc(ls.length ? ls.join('\n') + '\n(눌러서 업체 정보 고치기)' : '정식 이름 · 담당자 연락처 넣기') + '">' + (ls.length ? '<span class="tx">' + esc(ls.join('  ·  ')) + '</span>' : '+ 정식 이름 · 담당자') + '</button>'; })() + '</div></th></tr>';
+    g.h += '<tr class="cohr' + (coOpen ? '' : ' cofold') + '" data-a="coFold" data-id="' + co.id + '"><th scope="rowgroup" colspan="4"><div class="cohw">' + pm(coOpen, 'coFold', co.id, '업체') + '<strong class="coname" title="' + esc(co.name) + '">' + esc(co.name) + '</strong>' + (co.full ? '<span class="cofull" title="' + esc(co.full) + '">' + esc(co.full) + '</span>' : '') + '<button class="coadd" data-a="newCaseOpen" data-co="' + co.id + '" title="' + esc(co.name) + '에 새 건 한 줄 추가" aria-label="' + esc(co.name) + '에 새 건 추가">' + ICO.plus + '</button>' + (coOpen ? '' : '<span class="foldtag">접힘</span>' + sumChips(tot)) + (function () { var ls = (co.contact || '').split('\n').filter(Boolean); return '<button type="button" class="cocon' + (ls.length ? '' : ' empty') + '" data-a="coEdit" data-id="' + co.id + '" title="' + esc(ls.length ? ls.join('\n') + '\n(눌러서 업체 정보 고치기)' : '정식 이름 · 담당자 연락처 넣기') + '">' + (ls.length ? '<span class="tx">' + esc(ls.join('  ·  ')) + '</span>' : '+ 정식 이름 · 담당자') + '</button>'; })() + '</div></th></tr>';
     if (!cs.length) { g.h += '<tr data-a="newCaseOpen" data-co="' + co.id + '"><td colspan="4"><span class="none">아직 건이 없어. 위의 + 건 추가를 누르면 바로 한 줄 생겨.</span></td></tr>'; g.w += 45; return; }
     if (!coOpen) { g.me = tot.me; g.cu = tot.cu; g.inn = tot.inn; return; }
     var shown = cs.filter(function (c) { var p = parentOf(c); return !(p && !p.closed === !c.closed && p.companyId === co.id && isFolded(p) && ui.sel !== c.id); });
@@ -270,11 +270,11 @@ function boardHtml() {
       cur.h += (cur.h ? '<tr class="cogap" aria-hidden="true"><td colspan="4"></td></tr>' : '') + g.h; cur.me += g.me; cur.cu += g.cu; cur.inn += g.inn; cur.w += g.w; rest -= g.w;
     });
     body = '<div class="bcols">' + cols.map(function (c) {
-      return '<table class="bd"><thead><tr><th scope="col" class="c-case">건</th>' +
+      return '<table class="bd"><thead><tr><th scope="col" class="c-case">' + coAddHtml() + '</th>' +
         '<th scope="col" class="c-cu"><span class="hl">' + ICO_L + '고객 회신 대기</span></th>' +
         '<th scope="col" class="c-me"><span class="hl">내 차례</span></th>' +
         '<th scope="col" class="c-in"><span class="hl">내부 회신 대기' + ICO_R + '</span></th></tr></thead><tbody>' + c.h + '</tbody></table>';
-    }).join('') + '</div><button class="coaddrow" data-a="coNew">' + ICO.plus + '업체 추가</button>';
+    }).join('') + '</div>';
   }
   lastCols = boardCols();
   var LF = ui.linkFrom && IX.item[ui.linkFrom];
@@ -1115,4 +1115,21 @@ ENT.subAdd = function (el) {
   var par = IX.cs[el.getAttribute('data-id')], name = (el.value || '').replace(/\s+/g, ' ').trim(); if (!par || isLot(par) || !name) return;
   el.value = ''; ui.focus = el.getAttribute('data-fk');
   change(function () { addSubCase(par, name); if (ui.fold) delete ui.fold[par.id]; saveUi(); }, '하위 건을 만들었어: ' + name);
+};
+
+/* 업체 추가: 판 왼쪽 위(칸 머리의 건 칸)에서 바로. 누르면 그 자리가 입력칸이 되고 Enter로 맨 위에 업체가 생김 (창 없음) */
+function coAddHtml() {
+  if (ui.coAdd) return '<span class="coadd2"><input class="inp coinp" data-fk="coAddName" data-e="coAddSave" placeholder="업체 이름 입력하고 Enter" aria-label="새 업체 이름"></span>';
+  return '<button type="button" class="coplus" data-a="coAddOpen" title="업체 추가">' + ICO.plus + '업체</button>';
+}
+ACT.coAddOpen = function (el, e) { if (e) e.stopPropagation(); closeFloat(); ui.coAdd = true; ui.focus = 'coAddName'; render(); };
+ENT.coAddSave = function (el) {
+  var name = (el.value || '').replace(/\s+/g, ' ').trim();
+  if (!name) { ui.coAdd = false; render(); return; }
+  var ex = companies().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  if (ex) { toast('이미 있는 업체야: ' + ex.name); return; }
+  ui.coAdd = false;
+  var top = companies().reduce(function (a, x) { return Math.min(a, x.order || 0); }, 1);
+  change(function () { put('companies', { id: uid(), name: name, full: '', contact: '', order: top - 1, domains: '' }); }, '업체를 만들었어: ' + name);
+  setTimeout(function () { var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = 0; }, 50);
 };

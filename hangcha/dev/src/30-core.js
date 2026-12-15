@@ -96,8 +96,6 @@ function headerHtml() {
     '<div class="seg"><button class="' + (ui.tab === 'board' ? 'on' : '') + '" data-a="tab" data-v="board">전체 판</button><button class="' + (ui.tab === 'work' ? 'on' : '') + '" data-a="tab" data-v="work">건 작업판</button></div>' +
     '<span class="hdate">' + n.getFullYear() + '년 ' + (n.getMonth() + 1) + '월 ' + n.getDate() + '일 ' + WD[n.getDay()] + '요일 · ' + (n.getHours() < 12 ? '오전 ' : '오후 ') + ((n.getHours() + 11) % 12 + 1) + ':' + p2(n.getMinutes()) + '</span>' +
     '<div class="hr"><span id="sync">' + syncHtml() + '</span>' +
-    '<button class="btn" data-a="caseNew" title="주문 · 건 추가">' + ICO.plus + '건 추가</button>' +
-    '<button class="btn pri hx" data-a="mailOpen" title="받은 메일 · 보낸 메일을 붙여서 건과 단계에 정리">' + ICO.mail + '메일 붙이기</button>' +
     zoomCtl() + '<button class="btn" data-a="menu" aria-label="더보기" title="업체 추가 · 단계 수정 · 내보내기 · 설정">더보기</button></div></header>';
 }
 function barsHtml() {
@@ -113,7 +111,8 @@ function menuHtml() {
   return '<div class="menu" data-stop="1">' +
     (mode === 'google' ? '<div class="mi">' + esc(auth.email || '') + ' 로 로그인함</div>' : '<div class="mi">로그인 없이 이 PC에만 저장 중</div>') +
     (mode === 'local' ? '<button data-a="login">구글로 로그인해서 드라이브에도 저장</button>' : '') +
-    '<hr><button class="mob" data-a="mailOpen">메일 붙이기</button>' +
+    '<hr><button data-a="mailOpen">메일 붙이기 <span class="mut">제목으로 건을 찾아 붙임</span></button>' +
+    '<button data-a="caseNew">건 추가 <span class="mut">업체 골라서</span></button>' +
     '<button data-a="coNew">업체 추가</button>' +
     '<button data-a="companies">업체 관리 <span class="mut">이름 · 순서 · 메일 주소</span></button>' +
     '<button data-a="tplEdit">단계 수정 <span class="mut">단계 틀</span></button>' +
@@ -153,6 +152,7 @@ document.addEventListener('click', function (e) {
   var wasEdit = false;
   if (ui.waitPick && !t.closest('.lwait')) { ui.waitPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.mailIt && !t.closest('.mbox,.lmail')) { ui.mailIt = ''; if (!t.closest('[data-a]')) { render(); return; } }
+  if (ui.coAdd && !t.closest('.coadd2')) { ui.coAdd = false; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
@@ -197,6 +197,7 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.editCase) { ui.editCase = ''; render(); return; }
+    if (ui.coAdd) { ui.coAdd = false; render(); return; }
     if (ui.mailIt) { ui.mailIt = ''; render(); return; }
     if (ui.waitPick) { ui.waitPick = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }

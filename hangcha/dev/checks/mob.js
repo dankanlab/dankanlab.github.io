@@ -30,7 +30,7 @@ const D = '/home/user/dankanlab.github.io/hangcha/dev/shots/m/';
   const sb = await p.locator('.pop').boundingBox(); console.log('stage pop in view', sb.x >= 0 && sb.x + sb.width <= (await p.evaluate(() => innerWidth)) + 1);
   await p.keyboard.press('Escape'); await p.locator('h1').first().tap();
   if (await p.locator('.wchip').count()) { await p.locator('.wchip').first().tap(); await S('05-watch'); console.log('watch w', await W()); await p.locator('.wchip').first().tap(); }
-  await p.locator('.hd [data-a="caseNew"]').tap(); await S('07-casenew'); console.log('dlg w', await W());
+  await p.locator('.btn[data-a="menu"]').tap(); await p.locator('.menu [data-a="caseNew"]').tap(); await S('07-casenew'); console.log('dlg w', await W());
   await p.keyboard.press('Escape');
   await p.locator('.btn[data-a="menu"]').tap(); await p.locator('.menu [data-a="mailOpen"]').tap(); await S('08-mail');
   await p.locator('.dlg-f .btn', { hasText: '취소' }).tap();

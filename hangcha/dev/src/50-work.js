@@ -65,7 +65,7 @@ function workListHtml() {
   var h = '<section class="panel wlist"><div class="ptool"><h2 class="pt">업체별 건</h2><span class="hint">숫자가 지금 단계</span></div><div class="scroll" data-sc="wl" style="flex:1">';
   companies().forEach(function (co) {
     var cs = casesOf(co.id, false);
-    h += '<div class="grp"><strong title="' + esc(co.name) + '">' + esc(co.name) + '</strong><span class="cocnt sp">건 ' + cs.length + '</span><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="주문 · 건 추가" aria-label="' + esc(co.name) + '에 건 추가">' + ICO.plus + '</button></div>';
+    h += '<div class="grp"><strong title="' + esc(co.name) + '">' + esc(co.name) + '</strong><span class="sp"></span><button class="coadd" data-a="caseNew" data-co="' + co.id + '" title="주문 · 건 추가" aria-label="' + esc(co.name) + '에 건 추가">' + ICO.plus + '</button></div>';
     cs.forEach(function (c) {
       var ci = caseItems(c.id), lateN = ci.me.concat(ci.wait).filter(isLate).length, first = ci.me[0] || ci.wait[0];
       var flag = lateN ? '<span class="chip red">지남 ' + lateN + '</span>' : (ci.me.length || ci.wait.length) ? '<span class="chip">' + (ci.me.length ? '내 차례 ' + ci.me.length : '기다림 ' + ci.wait.length) + '</span>' : '';

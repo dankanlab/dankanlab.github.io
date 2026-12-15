@@ -5,7 +5,7 @@ const assert = require('assert');
 const NOW = '2026-12-14T14:50:00+09:00';
 const T = {};
 const addCase = async (p, co, name) => {
-  await p.click('.hd [data-a="caseNew"]');
+  await p.click('.hd [data-a="menu"]:last-child'); await p.click('.menu [data-a="caseNew"]');
   if (await p.locator('[data-fk="newCo"]').count()) await p.fill('[data-fk="newCo"]', co);
   await p.fill('[data-fk="cname"]', name); await p.click('[data-a="caseSave"]');
 };
@@ -298,7 +298,7 @@ T['한 줄에서 답 기다림이 둘로 갈리면 갈래마다 색이 다르고
 T['메일 제목에 하위 건 이름(PO 번호)이 있으면 그 줄에 붙음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
   for (const n of ['PO 2406', 'PO 2407']) { await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]'); await p.keyboard.type(n); await p.keyboard.press('Enter'); }   // 누르면 바로 한 줄 + 이름 칸
-  await p.click('.hd [data-a="mailOpen"]');
+  await p.click('.hd [data-a="menu"]:last-child'); await p.click('.menu [data-a="mailOpen"]');
   await p.fill('[data-fk="mraw"]', 'From: buyer@beta.example\nSent: Monday, December 14, 2026 9:10 AM\nSubject: RE: po 2407 ETA update\n\nbody\nFrom: buyer@beta.example\nSent: Monday, December 14, 2026 9:30 AM\nSubject: Power supply warranty\n');
   const picked = await p.locator('#mpRows select[data-c="mailCase"]').evaluateAll(els => els.map(e => e.options[e.selectedIndex].textContent));
   assert.ok(/^PO 2407/.test(picked[0]), JSON.stringify(picked));
@@ -393,8 +393,8 @@ T['고른 줄은 빈 자리(칸 빈 곳 · 줄 밖)를 누르면 풀림'] = asyn
   await p.mouse.click(bx.x + bx.width - 4, bx.y + bx.height - 4); await p.waitForTimeout(100);
   assert.equal(await n(), 0); assert.equal(await p.locator('.add').count(), 0);
   await pick();   // 표 밖 빈 곳 → 풀림
-  await p.locator('.coaddrow').scrollIntoViewIfNeeded(); const sc = await p.locator('.bscroll').boundingBox(), cr = await p.locator('.coaddrow').boundingBox();
-  await p.mouse.click(Math.min(sc.x + sc.width - 10, cr.x + cr.width + 200), cr.y + cr.height / 2); await p.waitForTimeout(100);
+  await p.locator('.bscroll').evaluate(e => { e.scrollTop = e.scrollHeight; }); const sc = await p.locator('.bscroll').boundingBox();
+  await p.mouse.click(sc.x + sc.width / 2, sc.y + sc.height - 30); await p.waitForTimeout(100);   // 판 밑 빈 공간
   assert.equal(await n(), 0);
   await pick();   // 다른 줄의 칸 빈 곳 → 그 줄로 옮겨 가지 않고 풀리기만
   await p.locator('tr[data-id="t2"] td[data-side="me"]').scrollIntoViewIfNeeded(); const o = await p.locator('tr[data-id="t2"] td[data-side="me"]').boundingBox();
@@ -548,6 +548,20 @@ T['챙길 것 띠: 누르면 목록이 펴지고, 줄을 누르면 그 줄 밑�
   if (isItem) assert.equal(await p.locator('.bd .ln + .card, .bd .card').count(), 1);
   else assert.equal(await p.locator('.bd tr.sel').count(), 1);
   assert.equal(await p.locator('.side').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['머리 정리: 오른쪽 위 건 추가 · 메일 붙이기 없음, 업체 줄은 + 하나(건 수 없음), 업체는 판 왼쪽 위에서 바로 추가'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  assert.equal(await p.locator('.hd [data-a="caseNew"], .hd [data-a="mailOpen"]').count(), 0);
+  assert.equal(await p.locator('.cocnt').count(), 0);
+  assert.equal((await p.locator('.cohr .coadd').first().innerText()).trim(), '');
+  assert.equal(await p.locator('.bd thead th .n, .bd thead th .h2').count(), 0);
+  await p.click('.bd thead .coplus'); await p.keyboard.type('업체 Z'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  assert.equal((await p.locator('.coname').first().innerText()).trim(), '업체 Z');   // 맨 위에 생김
+  await p.locator('.cohr .coadd').first().click(); await p.keyboard.type('PO 9'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  assert.match(await p.locator('.bd tbody tr[data-a="select"]').first().innerText(), /PO 9/);
+  await p.click('.bd thead .coplus'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.coinp').count(), 0);
   assert.deepEqual(h.errors, []); await h.close();
 };
 

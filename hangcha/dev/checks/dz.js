@@ -66,11 +66,11 @@ const audit = () => {
       if (await p.locator('.wchip').count()) { await p.locator('.wchip').first().click(); await S('28-watch'); await p.locator('.wchip').first().click(); }
       await unsel(); await p.locator(R + ' td.cell[data-side="me"] .ln').first().click({ button: 'right' }); await p.locator('.pop [data-a="linkStart"]').click(); await S('11-linking'); await p.keyboard.press('Escape');
       await p.locator('.btn[data-a="menu"]').click(); await S('12-menu'); await p.keyboard.press('Escape');
-      await p.locator('.hd [data-a="caseNew"]').click(); await S('13-casenew'); await p.keyboard.press('Escape');
+      await p.locator('.hd [data-a="menu"]').last().click(); await p.locator('.menu [data-a="caseNew"]').click(); await S('13-casenew'); await p.keyboard.press('Escape');
       await p.locator('.btn[data-a="menu"]').click(); await p.locator('.menu [data-a="companies"]').click(); await S('14-companies'); await p.keyboard.press('Escape');
       await p.locator('.btn[data-a="menu"]').click(); await p.locator('.menu [data-a="settings"]').click(); await S('15-settings'); await p.keyboard.press('Escape');
       await p.locator('.btn[data-a="menu"]').click(); await p.locator('.menu [data-a="tplEdit"]').click(); await S('16-tpl'); await p.locator('.dlg [data-a="closeModal"]').first().click();
-      await p.locator('.hd [data-a="mailOpen"]').click(); await S('17-mail'); await p.locator('.dlg [data-a="closeModal"]').first().click();
+      await p.locator('.hd [data-a="menu"]').last().click(); await p.locator('.menu [data-a="mailOpen"]').click(); await S('17-mail'); await p.locator('.dlg [data-a="closeModal"]').first().click();
       await sel(first);
       await p.locator('.hd .seg button').nth(1).click(); await S('19-work');
       await p.locator('[data-a="caseEdit"]').first().click(); await S('18-caseedit'); await p.keyboard.press('Escape');
