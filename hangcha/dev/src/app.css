@@ -499,3 +499,5 @@ tr.cfold td.cell{cursor:pointer}
 .zm .zv{min-width:74px;font-variant-numeric:tabular-nums}
 .dmore{align-self:flex-start;margin-top:1px;padding:1px 6px;border:0;border-radius:6px;background:transparent;color:#56606E;font-size:13px;cursor:pointer}
 .dmore:hover{background:#E6EAEF}
+.pop .pdel{color:#C62828;border-top:1px solid #E2E6EB}
+.pop .pdel .mut{font-size:12px;font-weight:400}
