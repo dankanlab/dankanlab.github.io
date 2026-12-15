@@ -9,7 +9,8 @@ const addCase = async (p, co, name) => {
   if (await p.locator('[data-fk="newCo"]').count()) await p.fill('[data-fk="newCo"]', co);
   await p.fill('[data-fk="cname"]', name); await p.click('[data-a="caseSave"]');
 };
-const addItem = async (p, caseSel, side, text) => { await p.locator(caseSel + ' td[data-side="' + side + '"] .qline').click(); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); };
+// side: me | wait(= 고객 답 칸) | cu | in
+const addItem = async (p, caseSel, side, text) => { await p.locator(caseSel + ' td.c-' + (side === 'wait' ? 'cu' : side) + ' .qline').click(); await p.keyboard.type(text); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); };
 const settle = (p, ms) => p.waitForTimeout(ms || 2500);
 
 T['로그인하면 드라이브에 파일이 생기고 새로고침해도 남음'] = async () => {
@@ -117,17 +118,18 @@ T['로그인 없이 쓰던 자료는 로그인할 때 합칠지 물음'] = async
 T['기다리던 답이 시간을 넘기면 내 차례로 넘어오고 제목에 숫자가 붙음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'empty', now: NOW });
   await addCase(h.page, 'Acme', '1항차');
-  await h.page.locator('tr.sel td[data-side="wait"] .qline').click(); await h.page.keyboard.type('도면 승인'); await h.page.keyboard.press('Enter');
-  await h.page.locator('td[data-side="wait"] .ln').click({ position: { x: 2, y: 2 } });
+  await h.page.locator('tr.sel td.c-cu .qline').click(); await h.page.keyboard.type('도면 승인'); await h.page.keyboard.press('Enter');
+  await h.page.locator('td.c-cu .ln').click({ position: { x: 2, y: 2 } });
+  assert.equal(await h.page.locator('td.c-cu .card').count(), 1);   // 자세히 카드는 줄 바로 밑에 열림 (오른쪽 창 없음)
   for (const [k, v] of [['who', 'cu'], ['until', '1h'], ['after', 'call']]) await h.page.click('[data-a="itPick"][data-k="' + k + '"][data-v="' + v + '"]');
   await h.page.keyboard.press('Escape'); await h.page.locator('h1').first().click();
-  assert.equal(await h.page.locator('td[data-side="wait"] .ln').count(), 1);
+  assert.equal(await h.page.locator('td.c-cu .ln').count(), 1);
   await h.page.clock.fastForward('01:02:00'); await h.page.waitForTimeout(200);
   const me = await h.page.locator('td[data-side="me"] .ln.late').innerText();
   assert.ok(/전화하기 · 도면 승인 답 없음/.test(me) && /2분 지남/.test(me), me);
   assert.equal(await h.page.title(), '(1) 승훈스 진행사항');
   await h.page.locator('td[data-side="me"] .ln.late').hover(); await h.page.click('td[data-side="me"] .ln.late [data-a="itRetry"]');
-  assert.ok(/16:52까지/.test(await h.page.locator('td[data-side="wait"] .ln').innerText()));
+  assert.ok(/16:52까지/.test(await h.page.locator('td.c-cu .ln').innerText()));
   await h.close();
 };
 T['내보낸 파일을 다른 브라우저에서 가져오면 그대로 보임'] = async () => {
@@ -146,8 +148,8 @@ T['이상한 글자를 넣어도 화면이 안 깨짐'] = async () => {
   let alerted = false; h.page.on('dialog', d => { alerted = true; d.dismiss(); });
   await addCase(h.page, '<img src=x onerror=alert(1)>', '"><script>alert(2)</script>');
   await addItem(h.page, 'tr.sel', 'me', '<b onmouseover=alert(3)>굵게</b> & "따옴표"');
-  await h.page.fill('[data-fk="logAdd"]', '<svg onload=alert(4)>'); await h.page.press('[data-fk="logAdd"]', 'Enter');
-  await h.page.click('[data-a="tab"][data-v="work"]'); await h.page.waitForTimeout(300);
+  await h.page.click('tr.sel [data-a="caseWork"]'); await h.page.waitForTimeout(300);   // 건 기록은 건 작업판(자세히)에서
+  await h.page.fill('[data-fk="logAdd"]', '<svg onload=alert(4)>'); await h.page.press('[data-fk="logAdd"]', 'Enter'); await h.page.waitForTimeout(300);
   assert.equal(alerted, false); assert.equal(await h.page.locator('#app img, #app script, #app b').count(), 0);
   assert.deepEqual(h.errors, []); await h.close();
 };
@@ -222,10 +224,10 @@ T['고정 메모: "이름: 값"으로 쓰면 건 칸에 보이고, 고치고 지
   assert.deepEqual(await txts(p, row + ' .fxs .fk'), ['ETA', '품번']);
   assert.deepEqual(await txts(p, row + ' .fxs .fv'), ['1/18', 'AB-12', '10:30 회의 때 확인']);
   await p.keyboard.press('Escape'); assert.equal(await p.locator('.pop').count(), 0);
-  await p.click(row + ' .nm');                                                      // 오른쪽 칸에서 값 고치기
-  await p.fill('.side .fr:first-child .fvi', '1/25'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  await p.click(row + ' [data-a="factOpen"]');                                      // 메모 칸을 다시 열어 값 고치기
+  await p.fill('.pop .fr:first-child .fvi', '1/25'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
   assert.equal((await txts(p, row + ' .fxs .fv'))[0], '1/25');
-  await p.locator('.side .fr').first().hover(); await p.click('.side .fr:first-child .fdel');
+  await p.locator('.pop .fr').first().hover(); await p.click('.pop .fr:first-child .fdel');
   assert.deepEqual(await txts(p, row + ' .fxs .fk'), ['품번']);
   await p.locator('h1').first().click(); await p.keyboard.press('Control+z');
   assert.deepEqual(await txts(p, row + ' .fxs .fk'), ['ETA', '품번']);
@@ -245,7 +247,9 @@ T['하위 건: 이름만 쓰고 Enter로 연달아 만들고, 윗 건 아래에 
   const sub = p.locator('.bd tbody tr.lotr', { hasText: 'PO 2406' });
   await sub.locator('td[data-side="me"]').click({ position: { x: 3, y: 3 } }); await sub.locator('td[data-side="me"] .qline').click(); await p.keyboard.type('ETA 회신'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   assert.deepEqual(await sub.locator('td[data-side="me"] .ln .tx').allInnerTexts(), ['ETA 회신']);
-  assert.ok(/유상 부품 PO 3건 의 하위 건/.test(await p.locator('.side .crumb').innerText()));
+  await sub.locator('[data-a="caseWork"]').click();                                 // 자세히 → 건 작업판
+  assert.ok(/유상 부품 PO 3건 의 하위 건/.test(await p.locator('.whead .crumb').innerText()));
+  await p.click('[data-a="tab"][data-v="board"]');
   // 윗 건을 접으면 숫자만 남고, 업체 줄의 + 건 추가도 이름만으로
   await p.click('tr[data-id="b1"] .pm'); assert.equal(await p.locator('.bd tbody tr.lotr', { hasText: 'PO 240' }).count(), 1);   // 고른 줄은 남김
   await p.locator('h1').first().click(); assert.equal(await p.locator('.bd tbody tr.lotr', { hasText: 'PO 240' }).count(), 0);
@@ -258,7 +262,7 @@ T['하위 건: 이름만 쓰고 Enter로 연달아 만들고, 윗 건 아래에 
   await h.close();
 };
 T['줄을 끌어서 같은 칸 안에서 순서를 바꿈'] = async () => {
-  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, cell = 'tr[data-id="t1"] td[data-side="wait"]';
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, cell = 'tr[data-id="t1"] td.c-me';
   const a = await txts(p, cell + ' .ln:not(.done) .tx'); assert.ok(a.length >= 2, JSON.stringify(a));
   const src = p.locator(cell + ' .ln:not(.done)').nth(a.length - 1), dst = p.locator(cell + ' .ln:not(.done)').nth(0), bb = await dst.boundingBox();
   await src.dragTo(dst, { targetPosition: { x: 60, y: 3 } }); await p.waitForTimeout(300);
@@ -278,7 +282,7 @@ T['한 줄에서 답 기다림이 둘로 갈리면 갈래마다 색이 다르고
   await p.locator(row + ' td[data-side="me"] .qline').click(); await p.keyboard.type('양쪽에 문의'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
   await p.locator(row + ' td[data-side="me"] .ln').hover(); await p.click(row + ' td[data-side="me"] .ln [data-a="addReply"]');
   await p.keyboard.type('내부 답'); await p.keyboard.press('Enter'); await p.keyboard.type('고객 답'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
-  const w = p.locator(row + ' td[data-side="wait"] .ln'); assert.equal(await w.count(), 2);
+  const w = p.locator(row + ' td.c-cu .ln'); assert.equal(await w.count(), 2);   // + 답은 고객 답 칸에 열림
   await w.nth(0).hover(); await w.nth(0).locator('[data-a="itReply"]').click();     // 내부 답이 옴 → 그 갈래만 내 차례로 이어짐
   const col = (sel) => p.locator(sel).evaluateAll(els => els.map(e => e.style.getPropertyValue('--lc')));
   const lc = await p.locator(row + ' .ln').evaluateAll(els => els.map(e => [e.querySelector('.tx').textContent, e.style.getPropertyValue('--lc')]));
@@ -301,8 +305,8 @@ T['메일 제목에 하위 건 이름(PO 번호)이 있으면 그 줄에 붙음'
   assert.ok(/^PO 2407/.test(picked[0]), JSON.stringify(picked));
   assert.ok(!/^PO 240/.test(picked[1]), JSON.stringify(picked));
   await p.click('#mpSave');
-  await p.locator('.bd tbody tr.lotr', { hasText: 'PO 2407' }).locator('.nm').click();
-  assert.ok(/po 2407 ETA update/.test(await p.locator('.side').innerText()));
+  await p.locator('.bd tbody tr.lotr', { hasText: 'PO 2407' }).locator('[data-a="caseWork"]').click();
+  assert.ok(/po 2407 ETA update/.test(await p.locator('.wcenter').innerText()));
   assert.deepEqual(h.errors, []);
   await h.close();
 };
@@ -318,7 +322,7 @@ T['건끼리 끌어서 순서를 바꾸고, 건 · 안건에 번호가 붙고, �
   assert.equal(await p.locator('html.dragging').count(), 1); assert.equal(await p.locator('tr.cbefore').count(), 1); assert.equal(await p.locator('#dlabel').innerText(), '여기로 이동');
   await p.mouse.up(); await p.waitForTimeout(200);
   assert.deepEqual(await names(), ['1 전원 장치 고장', '2 유상 부품 PO 3건']);
-  assert.equal(await p.locator('.bd thead th').count(), 3);                       // 건 · 내 차례 · 답 기다림
+  assert.equal(await p.locator('.bd thead th').count(), 4);                       // 건 · 고객 답 기다림 · 내 차례 · 내부 답 기다림
   const nums = await p.locator('tr[data-id="t1"] td[data-side="me"] .ln:not(.done) .ino').allInnerTexts();
   assert.deepEqual(nums, nums.map((_, i) => String(i + 1)));
   assert.equal(await p.locator('tr[data-id="t1l1"] .cno').innerText(), '1-1');
@@ -366,21 +370,19 @@ T['내 차례의 "→ 답 대기": 그 일은 끝으로, 답 기다림에 화살
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
   const ln = p.locator('tr[data-id="b1"] td[data-side="me"] .ln:not(.done)').first();
   const id = await ln.getAttribute('data-id'), txt = await ln.locator('.tx').innerText();
-  const before = await p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)').count();
-  await ln.locator('.lwait').click(); await ln.locator('.lwait.cu').click(); await p.waitForTimeout(150);
+  const before = await p.locator('tr[data-id="b1"] td.c-cu .ln:not(.done)').count();
+  await ln.locator('.lwait.cu').click(); await p.waitForTimeout(150);   // ← 고객: 한 번 누르면 고객 답 칸으로
   assert.equal(await p.locator('.pop, .ov').count(), 0);
   assert.equal(await p.locator('.ln.done[data-id="' + id + '"]').count() >= 1, true);
-  const ed = p.locator('tr[data-id="b1"] td[data-side="wait"] textarea.tedit'); assert.equal(await ed.count(), 1);
+  const ed = p.locator('tr[data-id="b1"] td.c-cu textarea.tedit'); assert.equal(await ed.count(), 1);
   assert.equal(await ed.inputValue(), txt);
   await p.keyboard.type(' 업체 승인 회신'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
-  const w = p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)', { hasText: '업체 승인 회신' }); assert.equal(await w.count(), 1);
-  assert.equal(await p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)').count(), before + 1);
+  const w = p.locator('tr[data-id="b1"] td.c-cu .ln:not(.done)', { hasText: '업체 승인 회신' }); assert.equal(await w.count(), 1);
+  assert.equal(await p.locator('tr[data-id="b1"] td.c-cu .ln:not(.done)').count(), before + 1);
   const ref = await p.evaluate((wid) => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])).items.filter(x => x.id === wid)[0].ref, await w.getAttribute('data-id'));
   assert.equal(ref, id);
-  assert.equal(await w.locator('.wtag').innerText(), '고객 회신 대기');
-  await w.locator('.wtag').click(); await p.waitForTimeout(100);
-  assert.equal(await p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)', { hasText: '업체 승인 회신' }).locator('.wtag').innerText(), '내부 회신 대기');
-  assert.equal(await p.locator('.ln[data-id="' + id + '"] .lwait').count(), 0);
+  assert.equal(await p.locator('.ln.done[data-id="' + id + '"] .lwait').count(), 0);   // 끝난 줄엔 넘기기 단추 없음
+  assert.equal(await p.locator('tr[data-id="b1"] td.c-me .ln.done[data-id="' + id + '"]').count(), 1);   // 열린 줄로 이어지는 끝난 줄은 (작게) 남음
   assert.deepEqual(h.errors, []); await h.close();
 };
 
@@ -388,7 +390,7 @@ T['고른 줄은 빈 자리(칸 빈 곳 · 줄 밖)를 누르면 풀림'] = asyn
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, n = () => p.locator('tr.sel').count();
   const pick = async () => { await p.locator('tr[data-id="b2"] .sub').first().click(); await p.waitForTimeout(100); assert.equal(await n(), 1); };
   await pick();   // 같은 줄의 칸 빈 곳 → 풀림 (입력 상자 안 뜸)
-  const cell = p.locator('tr[data-id="b2"] td[data-side="wait"]'); await cell.scrollIntoViewIfNeeded(); const bx = await cell.boundingBox();
+  const cell = p.locator('tr[data-id="b2"] td.c-in'); await cell.scrollIntoViewIfNeeded(); const bx = await cell.boundingBox();
   await p.mouse.click(bx.x + bx.width - 4, bx.y + bx.height - 4); await p.waitForTimeout(100);
   assert.equal(await n(), 0); assert.equal(await p.locator('.add').count(), 0);
   await pick();   // 표 밖 빈 곳 → 풀림
@@ -457,6 +459,90 @@ T['본문만 붙여도 인사말 말고 내용 줄이 제목이 되고, 본문�
   assert.match(await p.locator('.mbox .mbody').innerText(), /Dear Alpha Ops/);
   await p.locator('.mbox .bodyb').first().click(); await p.waitForTimeout(100);
   assert.equal(await p.locator('.mbox .mbody').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+const docOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])));
+T['3칸: 칸 머리가 고객 답 · 내 차례 · 내부 답이고, 쓴 칸대로 누구 답인지 정해지며, 오른쪽 창은 없음'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]';
+  const th = await txts(p, '.bd thead th');
+  assert.match(th[1], /고객 답 기다림/); assert.match(th[2], /내 차례/); assert.match(th[3], /내부 답 기다림/);
+  assert.equal(await p.locator('.side, .sback').count(), 0);
+  assert.equal(await p.locator(row + ' td.c-in .ln:not(.done)', { hasText: '납품예정일 확인' }).count(), 1);   // 내부 답은 내부 칸에만
+  assert.equal(await p.locator(row + ' td.c-cu .ln', { hasText: '납품예정일 확인' }).count(), 0);
+  await addItem(p, row, 'in', '생산팀 출하일 확인'); await addItem(p, row, 'cu', '도면 승인 회신');
+  let d = await docOf(p);
+  assert.equal(d.items.filter(x => x.text === '생산팀 출하일 확인')[0].who, 'in');
+  assert.equal(d.items.filter(x => x.text === '도면 승인 회신')[0].who, 'cu');
+  assert.equal(await p.locator(row + ' td.c-in .ln', { hasText: '생산팀 출하일 확인' }).count(), 1);
+  assert.equal(await p.locator(row + ' td.c-cu .ln', { hasText: '도면 승인 회신' }).count(), 1);
+  // 내 차례 줄의 "내부 →": 그 일은 끝, 내부 답 칸에 이어진 줄
+  const ln = p.locator(row + ' td.c-me .ln:not(.done)').first(), id = await ln.getAttribute('data-id');
+  await ln.locator('.lwait.in').click(); await p.waitForTimeout(150);
+  assert.equal(await p.locator(row + ' td.c-in textarea.tedit').count(), 1);
+  await p.keyboard.type(' 내부 확인'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  d = await docOf(p);
+  const nw = d.items.filter(x => x.ref === id && !x.del)[0];
+  assert.equal(nw.who, 'in'); assert.equal(nw.side, 'wait');
+  assert.equal(await p.locator(row + ' td.c-in .ln[data-id="' + nw.id + '"]').count(), 1);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+T['끝난 줄: 체크하면 판에서 빠지고 "끝난 것 n"을 눌러야 보임'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]', cell = row + ' td.c-me';
+  await addItem(p, row, 'me', '서류 보내기');
+  const ln = p.locator(cell + ' .ln', { hasText: '서류 보내기' }); assert.equal(await ln.count(), 1);
+  const before = await p.locator(cell + ' .ln.done').count();
+  await ln.locator('input[type="checkbox"]').click(); await p.waitForTimeout(200);
+  assert.equal(await p.locator(cell + ' .ln', { hasText: '서류 보내기' }).count(), 0);            // 이어진 줄이 없는 끝난 줄은 안 보임
+  assert.equal(await p.locator(cell + ' .ln.done').count(), before);
+  const more = p.locator(cell + ' .dmore'); assert.match(await more.innerText(), /끝난 것 \d+/);
+  await more.click(); await p.waitForTimeout(100);
+  assert.equal(await p.locator(cell + ' .ln.done', { hasText: '서류 보내기' }).count(), 1);
+  await p.locator(cell + ' .dmore').click(); await p.waitForTimeout(100);
+  assert.equal(await p.locator(cell + ' .ln', { hasText: '서류 보내기' }).count(), 0);
+  await p.locator('h1').first().click(); await p.keyboard.press('Control+z'); await p.waitForTimeout(150);      // 되돌리면 다시 열린 줄로
+  assert.equal(await p.locator(cell + ' .ln:not(.done)', { hasText: '서류 보내기' }).count(), 1);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+T['END USER: 메모에 "END USER: 이름"을 쓰면 건 이름 아래 딱지와 "업체 = AGENT"가 뜸'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]';
+  assert.equal(await p.locator(row + ' .euc').count(), 0);
+  await p.locator(row + ' .nm').hover(); await p.click(row + ' [data-a="factOpen"]');
+  await p.keyboard.type('END USER: 최종 고객 C'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  assert.match(await p.locator(row + ' .euc').innerText(), /END USER\s*최종 고객 C/);
+  assert.match(await p.locator(row + ' .agt').innerText(), /= AGENT$/);
+  assert.deepEqual(await txts(p, row + ' .fxs .fk'), []);                                        // 일반 메모 줄에 두 번 나오지 않음
+  await p.click(row + ' .euc'); assert.equal(await p.locator('.pop .fr').count(), 1);           // 딱지를 누르면 그 자리에서 고침
+  await p.locator('.pop .fr').first().hover(); await p.click('.pop .fr:first-child .fdel'); await p.keyboard.press('Escape');
+  assert.equal(await p.locator(row + ' .euc, ' + row + ' .agt').count(), 0);                    // 지우면 업체가 그대로 END USER
+  assert.deepEqual(h.errors, []); await h.close();
+};
+T['단계 · 노트는 건 줄에서 바로: 단계 단추로 단계를 정하고, 노트 단추로 쓰면 저장되고 점이 붙음'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]';
+  await p.click(row + ' .stg'); assert.equal(await p.locator('.pop .dots .d').count() > 3, true);
+  await p.keyboard.press('Escape'); assert.equal(await p.locator('.pop').count(), 0);
+  assert.equal(await p.locator(row + ' [data-k="note"] .nd').count(), 0);
+  await p.click(row + ' [data-k="note"]'); await p.waitForTimeout(100);
+  await p.keyboard.type('납기 당겨 달라는 요청 있음'); await p.waitForTimeout(700);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.pop').count(), 0);
+  assert.equal(await p.locator(row + ' [data-k="note"] .nd').count(), 1);
+  const d = await docOf(p);
+  assert.equal(d.notes.filter(n => n.caseId === 'b1' && /납기 당겨/.test((n.us || '') + (n.cu || ''))).length, 1);
+  await p.click(row + ' [data-k="note"]'); await p.waitForTimeout(100);
+  assert.match(await p.locator('.pop textarea').first().inputValue(), /납기 당겨/);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+T['챙길 것 띠: 누르면 목록이 펴지고, 줄을 누르면 그 줄 밑에 자세히 칸이 열림'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const chip = p.locator('.wchip').first(); assert.equal(await chip.count(), 1);
+  await chip.click(); await p.waitForTimeout(100);
+  const box = p.locator('.wopen .box, .wopen .wcase').first(); assert.equal(await box.count(), 1);
+  const isItem = await p.locator('.wopen .box').count() > 0;
+  await box.click(); await p.waitForTimeout(200);
+  if (isItem) assert.equal(await p.locator('.bd .ln + .card, .bd .card').count(), 1);
+  else assert.equal(await p.locator('.bd tr.sel').count(), 1);
+  assert.equal(await p.locator('.side').count(), 0);
   assert.deepEqual(h.errors, []); await h.close();
 };
 

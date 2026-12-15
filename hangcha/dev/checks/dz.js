@@ -17,7 +17,7 @@ const audit = () => {
   // 단추·딱지 글자가 상자 밖으로 넘치는지
   document.querySelectorAll('.btn,.chip,.ef,.fl,.flt,.seg button,.pn').forEach(el => { if (vis(el) && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === 'visible') out.push('text-overflow ' + el.className + ' "' + el.textContent.trim().slice(0, 24) + '"'); });
   // 가로로 밀려난 상자 (부모 밖으로 나감)
-  document.querySelectorAll('.hd,.hd *,.side > *,.side .sec > *,.side .fed *,.side .lr > *,.bd td > *,.cs *,.cohw > *,.dlg *,.pop *').forEach(el => { if (!vis(el)) return; const p = el.closest('.pop,.hd,.side,td,th,.dlg-b,.dlg'); if (!p || p === el) return; const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.right > pr.right + 1.5 && !el.closest('.scroll[style*="overflow-x"]')) { const cs = getComputedStyle(el); if (cs.position === 'absolute' || cs.position === 'fixed') return; out.push('spill ' + (el.className || el.tagName) + ' by ' + Math.round(r.right - pr.right) + ' in ' + p.className.split(' ')[0]); } });
+  document.querySelectorAll('.hd,.hd *,.ptool > *,.wopen *,.card > *,.card .fed *,.bd td > *,.cs *,.cohw > *,.dlg *,.pop *').forEach(el => { if (!vis(el)) return; const p = el.closest('.pop,.hd,.side,td,th,.dlg-b,.dlg'); if (!p || p === el) return; const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.right > pr.right + 1.5 && !el.closest('.scroll[style*="overflow-x"]')) { const cs = getComputedStyle(el); if (cs.position === 'absolute' || cs.position === 'fixed') return; out.push('spill ' + (el.className || el.tagName) + ' by ' + Math.round(r.right - pr.right) + ' in ' + p.className.split(' ')[0]); } });
   // 안건 글이 옆 딱지 · 단추에 밀려 너무 좁아짐
   document.querySelectorAll('.ln .tx').forEach(el => { if (vis(el) && el.clientWidth < 110) out.push('squeezed-text ' + el.clientWidth + 'px "' + el.textContent.trim().slice(0, 20) + '"'); });
   // 떠 있는 창이 화면 밖으로 나감
@@ -46,10 +46,10 @@ const audit = () => {
     if (what === 'all') {
       await unsel();
       await p.locator(R + ' td.cell[data-side="me"] .ln').first().hover(); await S('03-hover-me');
-      await p.locator(R + ' td.cell[data-side="wait"] .ln').first().hover(); await S('04-hover-wait');
+      await p.locator(R + ' td.cell:not(.c-me) .ln').first().hover(); await S('04-hover-wait');
       await p.locator(R + ' td.cell[data-side="me"] .ln .tx').first().click(); await S('05-inline-edit'); await p.keyboard.press('Escape');
-      await unsel(); await p.locator(R + ' td.cell[data-side="me"] .ln').first().hover(); await p.locator(R + ' td.cell[data-side="me"] .ln [data-a="itemMore"]').first().click(); await S('06-card');
-      await unsel(); await p.locator(R + ' td.cell[data-side="wait"] .ln').first().click({ button: 'right' }); await S('07-ctx'); await p.keyboard.press('Escape');
+      await unsel(); await p.locator(R + ' td.cell[data-side="me"] .ln').first().hover(); await p.locator(R + ' td.cell[data-side="me"] .ln [data-a="itemMore"]').first().click(); await S('06-card'); await p.keyboard.press('Escape');
+      await unsel(); await p.locator(R + ' td.cell:not(.c-me) .ln').first().click({ button: 'right' }); await S('07-ctx'); await p.keyboard.press('Escape');
       await p.locator(R + ' .ef').first().click(); await S('08-ef-qty'); await p.keyboard.press('Escape');
       const ef = p.locator('.ef[data-k="date"]').first(); if (await ef.count()) { await ef.click(); await S('09-ef-date'); await p.keyboard.press('Escape'); }
       await p.locator(R + ' .nm').hover(); await p.locator(R + ' [data-a="factOpen"]').first().click(); await S('21-factpop'); await p.keyboard.press('Escape');
@@ -61,7 +61,9 @@ const audit = () => {
         await unsel(); await p.locator('tr[data-id="s1o"] td.cell[data-side="me"] .ln').first().hover(); await S('26-branch');
       }
       await sel(first);
-      await p.locator('.stabs button').nth(1).click(); await S('10-notes'); await p.locator('.stabs button').nth(0).click();
+      await p.locator(R + ' [data-k="note"]').click(); await S('10-notes'); await p.keyboard.press('Escape');
+      await p.locator(R + ' .stg').click(); await S('27-stage'); await p.keyboard.press('Escape');
+      if (await p.locator('.wchip').count()) { await p.locator('.wchip').first().click(); await S('28-watch'); await p.locator('.wchip').first().click(); }
       await unsel(); await p.locator(R + ' td.cell[data-side="me"] .ln').first().click({ button: 'right' }); await p.locator('.pop [data-a="linkStart"]').click(); await S('11-linking'); await p.keyboard.press('Escape');
       await p.locator('.btn[data-a="menu"]').click(); await S('12-menu'); await p.keyboard.press('Escape');
       await p.locator('.hd [data-a="caseNew"]').click(); await S('13-casenew'); await p.keyboard.press('Escape');
@@ -69,9 +71,9 @@ const audit = () => {
       await p.locator('.btn[data-a="menu"]').click(); await p.locator('.menu [data-a="settings"]').click(); await S('15-settings'); await p.keyboard.press('Escape');
       await p.locator('.btn[data-a="menu"]').click(); await p.locator('.menu [data-a="tplEdit"]').click(); await S('16-tpl'); await p.locator('.dlg [data-a="closeModal"]').first().click();
       await p.locator('.hd [data-a="mailOpen"]').click(); await S('17-mail'); await p.locator('.dlg [data-a="closeModal"]').first().click();
-      await sel(first); await p.locator('.side [data-a="caseEdit"]').click(); await S('18-caseedit'); await p.keyboard.press('Escape');
-      await unsel(); await sel(first);
+      await sel(first);
       await p.locator('.hd .seg button').nth(1).click(); await S('19-work');
+      await p.locator('[data-a="caseEdit"]').first().click(); await S('18-caseedit'); await p.keyboard.press('Escape');
       await p.locator('.hd .seg button').nth(0).click(); await unsel();
       await p.locator('.pm[data-a="coFold"]').first().click(); await p.locator('.pm[data-a="fold"]').first().click(); await S('20-folded');
     }

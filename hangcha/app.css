@@ -186,7 +186,7 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
 .bd thead th.c-case{width:var(--case-w)}
 .bd thead th.c-done{width:44px;text-align:right}
 .bd tbody td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
-.bd tbody td.cell,.bd thead th.c-me,.bd thead th.c-wait{border-left:1px solid var(--line)}
+.bd tbody td.cell,.bd thead th.c-me,.bd thead th.c-cu,.bd thead th.c-in{border-left:1px solid var(--line)}
 .bd tbody tr{cursor:pointer}
 /* 고른 줄: 진한 파랑 바탕 + 왼쪽 굵은 파란 띠 + 이름 파랑 (어디를 눌렀는지 바로 보이게) */
 .bd tbody tr.sel td{background:#E3ECFD !important}
@@ -573,8 +573,8 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .menu,.pop{z-index:45;display:flex;flex-direction:column;padding:6px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--sh-pop)}
 .menu{position:absolute;z-index:40;right:12px;top:48px;min-width:260px}
 .pop{position:fixed;min-width:160px}
-.menu button,.pop button:not(.fl):not(.btn):not(.qi):not(.lnk){display:flex;align-items:center;gap:8px;height:var(--h-md);padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;font-size:var(--fs-md);text-align:left;white-space:nowrap}
-.menu button:hover,.pop button:not(.fl):not(.btn):not(.qi):not(.lnk):hover{background:var(--hover)}
+.menu button,.pop button:not(.fl):not(.btn):not(.qi):not(.lnk):not(.d):not(.flt){display:flex;align-items:center;gap:8px;height:var(--h-md);padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;font-size:var(--fs-md);text-align:left;white-space:nowrap}
+.menu button:hover,.pop button:not(.fl):not(.btn):not(.qi):not(.lnk):not(.d):not(.flt):hover{background:var(--hover)}
 .menu button .mut{margin-left:auto;padding-left:16px;font-size:var(--fs-sm);color:var(--t3)}
 .menu hr{width:100%;height:1px;margin:4px 0;border:0;background:var(--line)}
 .menu .mi{padding:6px 10px;font-size:var(--fs-sm);color:var(--t3);line-height:1.5}
@@ -680,8 +680,11 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
   .bd tbody tr.lotr td:first-child .cs::before{display:none}
   .bd td.cell{padding:4px 0 2px 0 !important;min-height:34px}
   .bd td.cell::before{display:block;margin:4px 0 2px;font-size:var(--fs-sm);font-weight:700;color:var(--t2)}
-  .bd td.cell[data-side="me"]::before{content:"내 차례"}
-  .bd td.cell[data-side="wait"]::before{content:"답 기다림";color:var(--cu-t)}
+  .bd td.cell.c-me::before{content:"내 차례";color:var(--accent-t)}
+  .bd td.cell.c-cu::before{content:"고객 답 기다림";color:var(--cu-t)}
+  .bd td.cell.c-in::before{content:"내부 답 기다림";color:var(--in-t)}
+  .bd tbody tr{display:flex;flex-direction:column}
+  .bd tbody tr>td.c-me{order:1}.bd tbody tr>td.c-cu{order:2}.bd tbody tr>td.c-in{order:3}
   .bd td.cell .cellplus{top:2px;right:0}
   .bd tr.dim td.cell{display:none}
   .board .side{width:100vw}
@@ -751,3 +754,113 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .lwait.cu,.lwait.in{font-weight:800}
 .lwait.cu{border-color:var(--cu-t);background:var(--cu-bg)}
 .lwait.in{border-color:var(--in-t);background:var(--in-bg)}
+
+/* ═════════ 3칸 판: 고객 답 기다림 · 내 차례 · 내부 답 기다림 (오른쪽 창 없음) ═════════ */
+/* 칸 머리: 자리와 색으로 누구 차례인지 (고객 보라 · 나 파랑 · 내부 청록) */
+.bd thead th.c-cu{background:var(--cu-bg);color:var(--cu-t);box-shadow:inset 0 -3px 0 var(--cu-t)}
+.bd thead th.c-me{background:var(--accent-bg);color:var(--accent-t);box-shadow:inset 0 -3px 0 var(--accent)}
+.bd thead th.c-in{background:var(--in-bg);color:var(--in-t);box-shadow:inset 0 -3px 0 var(--in-t)}
+.bd thead th.c-cu .n{color:var(--cu-t)}.bd thead th.c-in .n{color:var(--in-t)}
+.bd thead th.c-cu .h2,.bd thead th.c-me .h2,.bd thead th.c-in .h2{color:inherit;opacity:.75}
+.bd thead th.c-me{width:36%}
+/* 끝난 줄: 작고 흐리게 한 줄로. 줄 긋지 않음 (체크 표시가 끝났다는 뜻) */
+.ln.done{min-height:22px;padding-top:1px;padding-bottom:1px;gap:6px;line-height:18px}
+.ln.done .tx{display:block;-webkit-line-clamp:unset;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--t4);text-decoration:none;font-size:var(--fs-sm);font-weight:400}
+.ln.done>input[type=checkbox]{width:13px;height:13px;margin-top:3px;opacity:.5}
+.ln.done>svg.ico{opacity:.5}
+.ln.done .lmail{height:18px;opacity:.7}
+.ln.done .meta{min-height:18px}
+.ln.done .qa button{height:18px}
+.ln.inch.done::before{top:4px;bottom:4px}
+/* 칸 맨 아래: 입력줄 + (있으면) 끝난 것 n */
+.qrow{display:flex;align-items:flex-end;gap:6px}
+.qrow .qline{flex:1;min-width:0}
+.qrow .dmore{flex:none;align-self:flex-end;margin:0;color:var(--t3);font-weight:600}
+/* 누구 답인지 아직 안 정한 옛 줄 */
+.wq{flex:none;height:22px;line-height:22px;font-size:12px;font-weight:700;color:#8A5A00;white-space:nowrap}
+/* 줄 밑에 열리는 자세히 카드 */
+.bd td.cell .card{margin:2px 0 8px;cursor:default}
+/* 건 칸: 단계 단추 · 도구 줄 · END USER */
+.stg{display:inline-flex;align-items:center;gap:3px;flex:none;max-width:100%;height:22px;padding:0 4px 0 7px;border:1px solid var(--line-2);border-radius:var(--r-xs);background:var(--surface);color:var(--t1);font-size:var(--fs-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stg .car{font-size:10px;color:var(--t3)}
+.stg:hover{border-color:var(--accent);color:var(--accent-t);background:var(--accent-bg)}
+.stg.unknown,.stg.next{border:1px dashed #C99A2E;background:#FFF8E6;color:#7A4700}
+.stg.end{background:var(--green-bg);border-color:transparent;color:var(--green-t)}
+.bd tbody tr.dim .stg{background:transparent;color:var(--t3);border-color:var(--line-2);border-style:dashed}
+.bd .c1{flex-wrap:wrap;align-items:center;row-gap:2px}
+.bd .c1 .cno,.bd .c1 .nm{align-self:baseline}
+.bd .c1 .sub{flex:0 1 auto;min-width:0}
+.c3{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;margin-top:3px}
+.c3 .ctools,.c3 .efs{display:contents}
+.c3 .ctool.cdel{order:9}
+/* 넘기기 단추: 평소엔 가볍게(글자색만), 올리면 채움 */
+.ln .lwait.cu,.ln .lwait.in{background:var(--surface);font-weight:700}
+.ln .lwait.cu{border-color:var(--cu-line)}.ln .lwait.in{border-color:var(--in-line)}
+.ln .lwait.cu:hover{border-color:var(--cu-t);background:var(--cu-bg)}.ln .lwait.in:hover{border-color:var(--in-t);background:var(--in-bg)}
+.ctool.has{border-color:var(--accent-line);color:var(--accent-t)}
+.nd{display:inline-block;flex:none;width:6px;height:6px;margin-left:4px;border-radius:50%;background:var(--accent)}
+.eur{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:5px}
+.euc{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:24px;padding:0 8px;border:1.5px solid #B5791A;border-radius:var(--r-xs);background:#FFF3D6;color:#4D3000;font-size:var(--fs-sm);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.euc b{font-size:11px;font-weight:800;letter-spacing:.02em;color:#8A5A00}
+.euc:hover{background:#FFE9B0}
+.agt{flex:none;height:22px;line-height:22px;padding:0 7px;border-radius:var(--r-xs);background:#E9ECF0;color:var(--t2);font-size:var(--fs-xs);font-weight:700;white-space:nowrap}
+/* 챙길 것 띠 (전체 판 머리) */
+.wlab{flex:none;margin-left:8px;font-size:var(--fs-sm);font-weight:700;color:var(--t2);white-space:nowrap}
+.wnone{flex:none;font-size:var(--fs-sm);color:var(--t3)}
+.wchip{display:inline-flex;align-items:center;gap:5px;flex:none;height:26px;padding:0 9px;border:1px solid var(--line-2);border-radius:13px;background:var(--surface);color:var(--t1);font-size:var(--fs-sm);font-weight:600;white-space:nowrap}
+.wchip b{font-variant-numeric:tabular-nums}
+.wchip:hover{border-color:var(--line-3);background:var(--hover)}
+.wchip.red{border-color:var(--red-line);background:var(--red-bg);color:var(--red-t)}
+.wchip.amber{border-color:var(--amber-line);background:var(--amber-bg);color:var(--amber-t)}
+.wchip.on{box-shadow:0 0 0 2px var(--accent)}
+.wopen{flex:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:6px;max-height:30vh;overflow-y:auto;padding:10px 16px;border-bottom:1px solid var(--line-2);background:#FAFBFC}
+.wcase{display:flex;align-items:center;gap:8px;min-width:0;height:38px;padding:0 10px;border:0;border-radius:var(--r-sm);background:var(--sunken);font-size:var(--fs-md);text-align:left}
+.wcase:hover{background:var(--hover)}
+/* 작은 칸: 단계 · 노트 */
+.pop .stgp{width:520px;max-width:92vw;gap:10px}
+.pop .stgp .stepln{flex-wrap:wrap}
+.pop .ntp{width:580px;max-width:92vw;gap:8px}
+.pop .ntp textarea.note{min-height:150px}
+.pop .flt .nd{margin-left:6px}
+.wnotes textarea.note{min-height:120px}
+.sh.shc-cu{color:var(--cu-t)}.sh.shc-in{color:var(--in-t)}.sh.shc-me{color:var(--accent-t)}
+.st.hasnote .ci::after{content:'';position:absolute;right:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px var(--surface)}
+.st .ci{position:relative}
+@media (max-width:1280px){.wlab{display:none}}
+/* 폴드 · 작은 태블릿 (701~900px)도 폰처럼 건마다 위아래로 쌓음: 세 칸을 나란히 두면 칸이 너무 좁아 글이 안 보임 */
+@media (max-width:900px){
+  .bcols{display:block}
+  .bd,.bd tbody,.bd tr,.bd th,.bd td{display:block;width:auto !important}
+  .bd{min-width:0}
+  .bd thead,.bd td.cnt{display:none}
+  .bd tbody tr{display:flex;flex-direction:column;padding:8px 10px 10px;border-top:1px solid var(--line)}
+  .bd tbody tr>*{border:0 !important;padding:2px 0 !important;box-shadow:none !important}
+  .bd tbody tr.sel{box-shadow:inset 3px 0 0 var(--accent);background:#F4F7FE}
+  .bd tbody tr.dim{background:var(--sunken)}
+  .bd tbody tr.cohr{margin-top:14px;padding:0;border:0;background:var(--co-bg)}
+  .bd tbody tr.cohr.cofold{background:#3B5BA9}
+  .bd tbody tr.cohr:first-child{margin-top:0}
+  .bd tbody tr.cohr th{height:auto;background:transparent}
+  .bd tbody tr.cogap{display:none}
+  .cohw{flex-wrap:wrap;gap:6px 10px;height:auto;min-height:44px;padding:8px 10px 8px 14px}
+  .bd tbody tr.lotr .cs{padding-left:14px}
+  .lotbar{left:2px;top:-4px;bottom:-4px}
+  .bd tbody tr.lotr td:first-child .cs::before{display:none}
+  .bd td.cell{padding:4px 0 2px 0 !important;min-height:34px}
+  .bd td.cell::before{display:block;margin:4px 0 2px;font-size:var(--fs-sm);font-weight:700}
+  .bd td.cell.c-me::before{content:"내 차례";color:var(--accent-t)}
+  .bd td.cell.c-cu::before{content:"고객 답 기다림";color:var(--cu-t)}
+  .bd td.cell.c-in::before{content:"내부 답 기다림";color:var(--in-t)}
+  .bd td.cell[colspan]::before{display:none}
+  .bd tbody tr>td.c-me{order:1}.bd tbody tr>td.c-cu{order:2}.bd tbody tr>td.c-in{order:3}
+  .bd td.cell .cellplus{top:2px;right:0}
+  .bd tr.dim td.cell{display:none}
+}
+@media (max-width:700px){
+  .wopen{grid-template-columns:1fr;padding:8px 12px}
+  .ptool{flex-wrap:wrap;height:auto;padding-top:6px;padding-bottom:6px;gap:6px}
+  .pop .stgp,.pop .ntp{width:auto}
+}
+.bd .ln{flex-wrap:wrap;justify-content:flex-end}
+.bd .ln .tx{min-width:150px}
+.bd .ln .tedit{min-width:150px}

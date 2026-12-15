@@ -7,7 +7,7 @@ function allOpen() {
 function watchBox(x) {
   var it = x.it, s = showSide(it), wait = s === 'wait';
   var when = it.due ? dueLabel(it.due, it.day) : '날짜 없음';
-  var turn = isEsc(it) ? '내 차례로 넘어옴' : wait ? (it.who === 'cu' ? '고객 답 기다림' : it.who === 'in' ? '내부 답 기다림' : '답 기다림') : '내 차례';
+  var turn = isEsc(it) ? '내 차례로 넘어옴' : wait ? (whoOf(it) === 'in' ? '내부 답 기다림' : '고객 답 기다림') : '내 차례';
   return '<div class="box' + (isLate(it) ? ' late' : '') + '" data-a="itemOpen" data-id="' + it.id + '" title="' + esc(x.co.name + ' ' + caseTitle(x.c) + ' · ' + itemText(it)) + '">' +
     (wait ? CLOCK : '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '" aria-label="끝으로 표시">') +
     '<span class="bb"><span class="b1">' + esc(itemText(it)) + '</span><span class="b2">' + esc(x.co.name + ' ' + caseTitle(x.c) + ' · ' + when + ' · ' + turn) + '</span></span>' + chipHtml(dueChip(it)) + '</div>';
@@ -92,7 +92,7 @@ function workCenterHtml() {
     steps.forEach(function (s) { if (!last || last.name !== (s.phase || '')) { last = { name: s.phase || '', steps: [] }; groups.push(last); } last.steps.push(s); });
     h += '<div class="scroll steps">' + groups.map(function (g) {
       return '<div class="col"><span class="ph">' + esc(g.name) + '</span><div style="display:flex">' + g.steps.map(function (s) {
-        return '<button class="st ' + (s.st === 'done' ? 'done' : s.st === 'doing' ? 'now' : s.st === 'skip' ? 'skip' : '') + (sel && sel.id === s.id && s.st !== 'doing' ? ' pick' : '') + '" data-a="workStep" data-id="' + s.id + '" title="' + esc(s.no + ' ' + s.name + (s.note ? ' · ' + s.note : '')) + '"' + (sel && sel.id === s.id ? ' aria-current="step"' : '') + '><span class="ci">' + esc(s.no) + '</span><span class="nmx">' + esc(s.name) + '</span></button>';
+        return '<button class="st ' + (s.st === 'done' ? 'done' : s.st === 'doing' ? 'now' : s.st === 'skip' ? 'skip' : '') + (sel && sel.id === s.id && s.st !== 'doing' ? ' pick' : '') + (hasNote(c, s.id) ? ' hasnote' : '') + '" data-a="workStep" data-id="' + s.id + '" title="' + esc(s.no + ' ' + s.name + (s.note ? ' · ' + s.note : '')) + '"' + (sel && sel.id === s.id ? ' aria-current="step"' : '') + '><span class="ci">' + esc(s.no) + '</span><span class="nmx">' + esc(s.name) + '</span></button>';
       }).join('') + '</div></div>';
     }).join('') + '</div>';
   }
@@ -102,7 +102,9 @@ function workCenterHtml() {
   h += '<div class="col">' + (sel ? '<div class="row"><span class="pn' + (sel.st === 'doing' ? '' : ' unk') + '">' + esc(sel.no) + '</span><strong class="st2 tx" title="' + esc(sel.name) + '">' + esc(sel.name) + '</strong>' + stLabel + '<button class="btn sm" data-a="stepPop" data-case="' + c.id + '" data-id="' + sel.id + '">상태 바꾸기</button></div>' +
     (sel.note ? '<span class="hint">' + esc(sel.note) + '</span>' : '') +
     (sel.st === 'doing' && curStep(c) === sel ? '<div class="row"><button class="btn pri" style="flex:1" data-a="stepDone" data-id="' + c.id + '">' + (nextTodo(c, sel) ? '완료하고 ' + esc(nextTodo(c, sel).no) + '번으로' : '완료') + '</button><button class="btn" data-a="stepSkip" data-id="' + c.id + '">건너뜀</button></div>' : '') : '') +
-    '<div style="height:4px"></div>' + itemsSecHtml(c, ci, true) + factsSecHtml(c) + lotListHtml(c) + '</div>';
+    '<div style="height:4px"></div>' + itemsSecHtml(c, ci, true) + factsSecHtml(c) + lotListHtml(c) +
+    '<div class="sec wnotes"><div class="row"><div class="sh"><span>' + (sel ? esc(sel.no + ' ' + sel.name) + ' 노트' : '노트') + '</span></div><span class="hint tx">위 단계를 고르면 그 단계 노트로 바뀌어. 쓰는 대로 저장돼.</span></div>' + noteBoxHtml(c, sel ? sel.id : '', 'ws') +
+    (sel ? '<div class="sh" style="margin-top:8px"><span>건 전체 노트</span></div>' + noteBoxHtml(c, '', 'wa') : '') + '</div></div>';
   h += '<div class="col"><div class="row" style="min-height:24px"><strong class="st2">' + (sel ? '이 단계 메일 · 메모' : '메일 · 메모') + '</strong><span class="hint">' + stepLogs.length + '</span></div>' +
     stepLogs.slice(0, 30).map(function (l) {
       return '<div class="box" data-a="logEdit" data-id="' + l.id + '"><span class="bb"><span class="b1">' + esc(l.text) + '</span><span class="b2">' + esc(fmtMDW(l.t) + ' ' + fmtHM(l.t) + (l.sum ? ' · ' + l.sum : '')) + '</span></span>' + fromChip(l.from, true) + '</div>';

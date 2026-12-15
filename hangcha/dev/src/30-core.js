@@ -282,10 +282,10 @@ function zoomCtl() {
 ACT.zoomStep = function (el) { var z = curZoom(), d = +el.getAttribute('data-d'), i = 0; ZOOMS.forEach(function (v, k) { if (Math.abs(v - z) < Math.abs(ZOOMS[i] - z)) i = k; }); i = Math.max(0, Math.min(ZOOMS.length - 1, i + d)); ui.zoom = ZOOMS[i]; saveUi(); applyZoom(); render(); };
 ACT.zoomAuto = function () { ui.zoom = 0; saveUi(); applyZoom(); render(); };
 /* 전체 판을 몇 단으로 나눌지: 넓은 화면(QHD · 4K)은 업체를 2~3단으로 나란히 놓아 한 화면에 더 많이 보이게 */
-var SIDE_W = 520, SIDE_W_WIDE = 600, COL_MIN = 1180;
+var COL_MIN = 1320;   // 한 단 = 건 칸 + 고객 답 · 내 차례 · 내부 답 세 칸
 function boardCols() {
   var w = window.innerWidth; if (w <= 1700) return 1;
-  var avail = w / curZoom() - (w >= 2200 ? SIDE_W_WIDE : SIDE_W) - 40;
+  var avail = w / curZoom() - 40;   // 오른쪽 창이 없어서 판이 화면 전체 폭을 씀
   return Math.max(1, Math.min(3, Math.floor(avail / COL_MIN)));
 }
 var lastCols = 0;

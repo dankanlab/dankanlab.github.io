@@ -22,10 +22,14 @@ const D = '/home/user/dankanlab.github.io/hangcha/dev/shots/m/';
   await p.keyboard.press('Escape'); await p.locator('h1').first().tap();
   await p.locator('tr[data-id="b1"] [data-a="newCaseOpen"]').tap(); await p.keyboard.type('PO 2406'); await p.keyboard.press('Enter'); await S('03b-sub'); console.log('subs', await p.locator('.bd tr.lotr .nm', { hasText: 'PO 2406' }).count());
   await p.keyboard.press('Escape'); await p.locator('h1').first().tap();
-  await p.locator('.bd tr[data-id="t1"] .cs .nm').tap(); await S('04-side');
-  await p.locator('.side .ln').nth(1).locator('[data-a="itemMore"]').tap(); await S('05-card');
-  await p.locator('.stabs button').nth(1).tap(); await S('06-notes');
-  await p.locator('.side .sclose').tap();
+  await p.locator('.bd tr[data-id="t1"] .cs .nm').tap(); await S('04-sel');
+  await p.locator('.bd tr[data-id="t1"] [data-k="note"]').tap(); await S('06-notes'); console.log('note w', await W());
+  const nb = await p.locator('.pop').boundingBox(); console.log('note pop in view', nb.x >= 0 && nb.x + nb.width <= (await p.evaluate(() => innerWidth)) + 1);
+  await p.keyboard.press('Escape'); await p.locator('h1').first().tap();
+  await p.locator('.bd tr[data-id="t1"] .stg').tap(); await S('06b-stage');
+  const sb = await p.locator('.pop').boundingBox(); console.log('stage pop in view', sb.x >= 0 && sb.x + sb.width <= (await p.evaluate(() => innerWidth)) + 1);
+  await p.keyboard.press('Escape'); await p.locator('h1').first().tap();
+  if (await p.locator('.wchip').count()) { await p.locator('.wchip').first().tap(); await S('05-watch'); console.log('watch w', await W()); await p.locator('.wchip').first().tap(); }
   await p.locator('.hd [data-a="caseNew"]').tap(); await S('07-casenew'); console.log('dlg w', await W());
   await p.keyboard.press('Escape');
   await p.locator('.btn[data-a="menu"]').tap(); await p.locator('.menu [data-a="mailOpen"]').tap(); await S('08-mail');

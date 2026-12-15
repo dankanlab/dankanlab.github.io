@@ -236,6 +236,11 @@ function splitQty(total, n) {
 function isEsc(it) { return it.side === 'wait' && it.due && now() > it.due; }          // 기다리던 답이 기한을 넘김 → 내 차례로 넘어옴
 function isLate(it) { return it.side !== 'done' && it.due && now() > it.due; }
 function showSide(it) { return it.side === 'done' ? 'done' : (it.side === 'me' || isEsc(it)) ? 'me' : 'wait'; }
+/* 칸: 'me'(내 차례) | 'cu'(고객 답 기다림) | 'in'(내부 답 기다림).
+ * 누구 답인지 안 정한 옛 줄(it.who 빔)은 글을 보고 어림함: '내부'나 직함이 있으면 내부, 아니면 고객. 줄의 고객 / 내부 단추로 확정 */
+function guessWho(it) { return /내부|차장|부장|과장|대리(?!점)|팀장|주임|상무|전무|실장|본부장/.test(it.text || '') ? 'in' : 'cu'; }
+function whoOf(it) { return it.who === 'in' || it.who === 'cu' ? it.who : guessWho(it); }
+function colKey(it) { var s = showSide(it); if (s === 'done') return it.prev === 'wait' ? whoOf(it) : 'me'; return s === 'me' ? 'me' : whoOf(it); }
 function afterWord(it) { return it.after === 'call' ? '전화하기' : it.after === 'mail' ? '재촉 메일 보내기' : it.after ? it.after : '확인하기'; }
 function retryWord(it) { return it.after === 'call' ? '전화함, 다시 기다림' : it.after === 'mail' ? '재촉함, 다시 기다림' : '다시 기다림'; }
 function itemText(it) { return isEsc(it) ? afterWord(it) + ' · ' + it.text + ' 답 없음' : it.text; }
@@ -263,7 +268,7 @@ function dueChip(it) {
   return { label: fmtMD(it.due) + tm + suf, cls: 'line' };
 }
 /* 손으로 끌어 정한 순서: it.ord(그 칸 안 순번) + it.os(그 순번을 정한 칸). 칸이 바뀌면 순번은 안 씀 */
-function ordOf(it) { return it.ord != null && it.os === showSide(it) ? it.ord : null; }
+function ordOf(it) { var k = colKey(it); return it.ord != null && (it.os === k || (it.os === 'wait' && k !== 'me' && showSide(it) === 'wait')) ? it.ord : null; }   // os 'wait' = 칸을 나누기 전에 정한 순서
 function sortItems(a) {
   return a.slice().sort(function (x, y) {
     var ox = ordOf(x), oy = ordOf(y);
@@ -280,11 +285,17 @@ function caseItems(caseId) {
   var me = [], wait = [], done = [];
   itemsOf(caseId).forEach(function (it) { var s = showSide(it); (s === 'me' ? me : s === 'wait' ? wait : done).push(it); });
   done.sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
-  return { me: sortItems(me), wait: sortItems(wait), done: done, meDone: done.filter(function (i) { return i.prev !== 'wait'; }), waitDone: done.filter(function (i) { return i.prev === 'wait'; }) };
+  var W = function (a, k) { return a.filter(function (i) { return whoOf(i) === k; }); };
+  var o = { me: sortItems(me), wait: sortItems(wait), done: done, meDone: done.filter(function (i) { return i.prev !== 'wait'; }), waitDone: done.filter(function (i) { return i.prev === 'wait'; }) };
+  o.cu = W(o.wait, 'cu'); o.inn = W(o.wait, 'in'); o.cuDone = W(o.waitDone, 'cu'); o.inDone = W(o.waitDone, 'in');
+  return o;
 }
 /* ───────── 고정 메모: 건마다 '이름: 값' 줄 (ETA · 품번 · 담당자처럼 종류가 그때그때 다른 것). c.facts = [{id, k, v}] ───────── */
 function factsOf(c) { return Array.isArray(c && c.facts) ? c.facts.filter(function (f) { return f && f.id && ((f.k || '').trim() || (f.v || '').trim()); }) : []; }
-var FACT_DEF = ['ETA', '품번', '담당자'];
+var FACT_DEF = ['ETA', '품번', '담당자', 'END USER'];
+/* END USER: 고정 메모에 'END USER: 이름'으로 적은 것. 적혀 있으면 그 건에서 업체는 AGENT(중간 상대)라는 뜻 */
+function isEuKey(k) { return /^(end[\s-]*user|엔드\s*유저|최종\s*고객)$/i.test((k || '').trim()); }
+function euOf(c) { var f = factsOf(c).filter(function (x) { return isEuKey(x.k) && (x.v || '').trim(); })[0]; return f ? f.v.trim() : ''; }
 function factLabels() {
   var n = {}, out;
   Object.keys(IX.cs).forEach(function (k) { factsOf(IX.cs[k]).forEach(function (f) { var kk = (f.k || '').trim(); if (kk) n[kk] = (n[kk] || 0) + 1; }); });
