@@ -1,0 +1,11 @@
+const H = require('/home/user/dankanlab.github.io/hangcha/dev/harness.js');
+(async () => { for (const w of [1600,2560]) { const h = await H.open({ seed: 'demo', viewport: { width: w, height: 1000 } }); const p = h.page;
+  const cell = p.locator('tr[data-id="t1"] td[data-side="me"]'); const L = () => cell.locator('.ln .tx').allTextContents();
+  console.log(w,'before', (await L()).length);
+  await cell.locator('.ln',{hasText:'제품사양서'}).click({button:'right'}); await p.waitForTimeout(200);
+  const pb = await p.locator('.pop').boundingBox(); console.log('pop at', pb.x|0, pb.y|0, await p.locator('.pop').innerText());
+  await p.locator('.pop [data-a="itDelete"]').click(); await p.waitForTimeout(200);
+  console.log('after del', await L(), 'dialog', await p.locator('.modal,.dlg').count(), 'pop', await p.locator('.pop').count());
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(200); console.log('undo has', (await L()).includes('제품사양서 초안 마무리'));
+  await p.keyboard.press('Control+y'); await p.waitForTimeout(200); console.log('redo has', (await L()).includes('제품사양서 초안 마무리'));
+  console.log(h.errors); await h.close(); } })();
