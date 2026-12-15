@@ -101,7 +101,7 @@ function lineHtml(it, where, num) {
   else h += '<input type="checkbox" data-c="itemDone" data-id="' + it.id + '"' + (s === 'done' ? ' checked' : '') + ' aria-label="' + (s === 'done' ? '다시 열기' : '끝으로 표시') + '">';
   if (s === 'me') { var wk = (IX.kids[it.id] || []).filter(function (k) { return IX.item[k] && showSide(IX.item[k]) === 'wait'; }).length; if (wk) chips = '<span class="chip line" title="이 일에 이어진 답을 기다리는 중">답 기다리는 중 ' + wk + '</span>' + chips; }
   if (subs.length) h += '<button type="button" class="chip line subc" data-a="subFold" data-id="' + it.id + '" title="' + (subFolded(it) ? '하위 펼치기' : '하위 접기') + ' (끝난 하위 / 전체)">' + (subFolded(it) ? '▸' : '▾') + ' ' + (subs.length - subOpen.length) + '/' + subs.length + '</button>';
-  if (ui.editItem === it.id) return h + '<input type="text" class="inp tedit" data-fk="tedit" data-c="itemRename" data-e="teditDone" data-id="' + it.id + '" value="' + esc(it.text) + '" aria-label="안건 고치기"></div>';
+  if (ui.editItem === it.id) return h + '<textarea rows="1" class="inp tedit autoh" data-fk="tedit" data-c="itemRename" data-e="teditDone" data-id="' + it.id + '" aria-label="안건 고치기">' + esc(it.text) + '</textarea></div>';
   if (s === 'wait' || (s === 'done' && it.prev === 'wait')) txt = txt.replace(/^\[답변대기\]\s*/, '');
   var wtag = s === 'wait' || (s === 'done' && it.prev === 'wait') ? '<button type="button" class="wtag ' + (it.who || 'none') + '" data-a="whoCycle" data-id="' + it.id + '" title="누구 답을 기다리는지. 누르면 고객 ↔ 내부">' + (it.who === 'cu' ? '고객 회신 대기' : it.who === 'in' ? '내부 회신 대기' : '누구 답? 눌러서 고르기') + '</button>' : '';
   h += (num ? '<span class="ino">' + num + '</span>' : '') + wtag + '<span class="tx" title="' + txt + ' · 눌러서 바로 고치기">' + txt + '</span>';
@@ -229,7 +229,7 @@ function boardHtml() {
       g.w += 17 + (fs ? 44 : Math.max((folded ? 44 : c.kind === 'voy' || isLot(c) ? 70 : 44) + (folded ? 0 : Math.min(nf, 3) * 20), colH(ci.me.length, ci.meDone.length), colH(ci.wait.length, ci.waitDone.length)));
       g.h += '<tr class="' + (ui.sel === c.id ? 'sel ' : '') + (lot ? 'lotr ' : '') + (lastLot ? 'lotlast ' : '') + (kids.length ? 'ordr ' : '') + (folded ? 'cfold ' : '') + (dim ? 'dim' : '') + '" data-a="select" data-id="' + c.id + '">' +
         '<td><div class="cs">' + (lot ? '<span class="lotbar" aria-hidden="true"></span>' : '') + pm(!folded, 'fold', c.id, kids.length ? (voy ? '이 주문과 회차' : '이 건과 하위 건') : '이 건') + caseBadge(c, ci) +
-        '<div class="cb"><div class="c1"><span class="cno">' + (cnum[c.id] || '') + '</span>' + (lot ? '<span class="kidtag" title="' + esc(lot.name) + ' 아래 줄">' + (lot.kind === 'voy' ? '회차' : '하위') + '</span>' : '') + (ui.editCase === c.id ? '<input type="text" class="inp cedit" data-fk="cedit" data-c="caseRename" data-e="caseRenameDone" data-case="' + c.id + '" value="' + esc(c.name) + '" placeholder="이름을 여기에 입력하고 Enter (예: PO 2412)" aria-label="건 이름">' : '<strong class="nm" title="' + esc(caseTitle(c)) + ' · 눌러서 바로 이름 고치기">' + esc(c.name) + '</strong>') + (kids.length ? '<span class="ck2">' + (voy ? '회차 ' : '하위 ') + kids.length + '</span>' : '') + (folded ? '<span class="foldtag">접힘</span>' : '') + '</div>' +
+        '<div class="cb"><div class="c1"><span class="cno">' + (cnum[c.id] || '') + '</span>' + (lot ? '<span class="kidtag" title="' + esc(lot.name) + ' 아래 줄">' + (lot.kind === 'voy' ? '회차' : '하위') + '</span>' : '') + (ui.editCase === c.id ? '<textarea rows="1" class="inp cedit autoh" data-fk="cedit" data-c="caseRename" data-e="caseRenameDone" data-case="' + c.id + '" placeholder="이름을 여기에 입력하고 Enter (예: PO 2412)" aria-label="건 이름">' + esc(c.name) + '</textarea>' : '<strong class="nm" title="' + esc(caseTitle(c)) + ' · 눌러서 바로 이름 고치기">' + esc(c.name) + '</strong>') + (kids.length ? '<span class="ck2">' + (voy ? '회차 ' : '하위 ') + kids.length + '</span>' : '') + (folded ? '<span class="foldtag">접힘</span>' : '') + '</div>' +
         '<div class="c2"><span class="sub" title="' + esc(caseSub(c, 1)) + '">' + esc(caseSub(c, 1)) + '</span><span class="ctools">' +
         (lot ? '' : voy ? '<button type="button" class="ctool" data-a="lotAdd" data-id="' + c.id + '" title="이 주문 아래에 납품 회차(1차 · 2차 …)를 한 줄 더해">' + ICO.plus + '회차</button>' : '<button type="button" class="ctool" data-a="newCaseOpen" data-parent="' + c.id + '" title="이 건 아래에 따로 챙길 줄(예: PO마다 한 줄)을 바로 만들고 이름을 써">' + ICO.plus + '하위</button>') +
         '<button type="button" class="ctool" data-a="factOpen" data-case="' + c.id + '" title="고정 메모: ETA · 품번 · 담당자처럼 이 건에서 계속 볼 것">메모</button>' + (TOUCH ? '' : '<button type="button" class="ctool cdel" data-a="caseDelQuick" data-id="' + c.id + '" title="이 줄 지우기 (Ctrl+Z로 되돌리기)" aria-label="이 줄 지우기">' + ICO.x + '</button>') + '</span></div>' +
@@ -573,7 +573,7 @@ CHG.itemDue = function (el) {
 };
 CHG.itemRename = function (el) {
   if (el.classList.contains('tedit')) ui.editItem = '';   // 그 자리 고치기는 저장하면서 끝
-  var it = IX.item[el.getAttribute('data-id')], v = el.value.trim(); if (!it || !v || v === it.text) { render(); return; }
+  var it = IX.item[el.getAttribute('data-id')], v = oneLine(el.value); if (!it || !v || v === it.text) { render(); return; }
   change(function () { it.text = v; touch('items', it); });
 };
 CHG.itemAfter = function (el) { var it = IX.item[el.getAttribute('data-id')]; if (it) change(function () { it.after = el.value.trim() || 'custom'; touch('items', it); }); };

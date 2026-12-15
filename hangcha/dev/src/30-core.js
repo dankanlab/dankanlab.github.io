@@ -59,6 +59,7 @@ function render() {
   var html = appHtml(); rendering = true;
   try { root.innerHTML = lastHtml = html; } finally { rendering = false; }
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { var k = el.getAttribute('data-sc'); if (sc[k]) el.scrollTop = sc[k]; });
+  [].forEach.call(root.querySelectorAll('textarea.autoh'), autoH);
   var want = ui.focus || fk; ui.focus = '';
   if (want) {
     var el = root.querySelector('[data-fk="' + want + '"]');
@@ -72,6 +73,9 @@ function render() {
   document.title = (late ? '(' + late + ') ' : '') + '승훈스 진행사항';
   drawLinks();
 }
+/* 고치는 칸은 글 전체가 줄바꿈돼 한 번에 보이게: 글 길이만큼 높이를 늘림 (옆으로 스크롤 X) */
+function autoH(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
+function oneLine(v) { return (v || '').replace(/\s*\n\s*/g, ' ').trim(); }
 function appHtml() { return !mode ? loginHtml() : headerHtml() + barsHtml() + (ui.tab === 'work' ? workHtml() : boardHtml()) + (ui.menu ? menuHtml() : '') + (ui.pop ? popHtml() : '') + (ui.modal ? modalHtml() : ''); }
 var lastHtml = '';
 /* 시간이 흘러서 다시 그릴 때: 쓰는 중이면 미루고, 바뀐 게 없으면 화면을 건드리지 않음 */
@@ -166,6 +170,7 @@ function setPath(path, v) { var p = path.split('.'), o = ui; for (var i = 0; i <
 document.addEventListener('input', function (e) {
   lastKey = Date.now();
   var el = e.target, m = el.getAttribute && el.getAttribute('data-m');
+  if (el.classList && el.classList.contains('autoh')) autoH(el);
   if (m) setPath(m, el.type === 'checkbox' ? el.checked : el.value);
   var oi = el.getAttribute && el.getAttribute('data-i'); if (oi && ACT[oi]) ACT[oi](el, e);
 });

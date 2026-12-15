@@ -352,6 +352,8 @@ tr.cfold td.cell{cursor:pointer}
   .qa [data-a="itemMore"]{width:32px;height:28px;margin:-4px 0}
 }
 .tedit{flex:1;min-width:0;height:24px;margin:-2px 0;padding:0 6px;font-size:var(--fs-base)}
+textarea.autoh{display:block;resize:none;overflow:hidden;padding-top:1px;padding-bottom:1px;line-height:20px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-family:inherit}
+.cedit.autoh{padding-top:3px;padding-bottom:3px}
 .dmore{align-self:flex-start;margin:0 0 0 2px;height:22px;padding:0 6px;border:0;border-radius:var(--r-xs);background:transparent;color:var(--t3);font-size:var(--fs-xs);font-weight:500}
 .dmore:hover{background:var(--hover);color:var(--t1)}
 /* 입력줄: 상자 없이 밑줄만. 쓰는 중에는 파란 밑줄 */

@@ -331,7 +331,7 @@ T['건 이름은 한 번 누르면 창 없이 그 자리에서 고쳐짐'] = asy
   const nm = p.locator('tr[data-id="b2"] .nm'); const b = await nm.boundingBox();
   await p.mouse.click(b.x + 4, b.y + b.height / 2); await p.waitForTimeout(150);
   assert.equal(await p.locator('.pop').count(), 0);
-  const inp = p.locator('tr[data-id="b2"] input.cedit'); assert.equal(await inp.count(), 1);
+  const inp = p.locator('tr[data-id="b2"] textarea.cedit'); assert.equal(await inp.count(), 1);
   assert.equal(await p.evaluate(() => document.activeElement.classList.contains('cedit')), true);
   assert.equal(await p.locator('tr[data-id="b2"].sel, tr[data-id="b2"][aria-selected="true"]').count() + await p.evaluate(() => 1), await p.evaluate(() => 1) + await p.locator('tr[data-id="b2"].sel, tr[data-id="b2"][aria-selected="true"]').count());
   await p.keyboard.press('End'); await p.keyboard.type(' 2차'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
@@ -370,7 +370,7 @@ T['내 차례의 "→ 답 대기": 그 일은 끝으로, 답 기다림에 화살
   await ln.locator('.lwait').click(); await ln.locator('.lwait.cu').click(); await p.waitForTimeout(150);
   assert.equal(await p.locator('.pop, .ov').count(), 0);
   assert.equal(await p.locator('.ln.done[data-id="' + id + '"]').count() >= 1, true);
-  const ed = p.locator('tr[data-id="b1"] td[data-side="wait"] input.tedit'); assert.equal(await ed.count(), 1);
+  const ed = p.locator('tr[data-id="b1"] td[data-side="wait"] textarea.tedit'); assert.equal(await ed.count(), 1);
   assert.equal(await ed.inputValue(), txt);
   await p.keyboard.type(' 업체 승인 회신'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
   const w = p.locator('tr[data-id="b1"] td[data-side="wait"] .ln:not(.done)', { hasText: '업체 승인 회신' }); assert.equal(await w.count(), 1);
@@ -400,6 +400,22 @@ T['고른 줄은 빈 자리(칸 빈 곳 · 줄 밖)를 누르면 풀림'] = asyn
   await p.mouse.click(o.x + o.width - 4, o.y + o.height - 4); await p.waitForTimeout(100);
   assert.equal(await p.locator('tr.sel[data-id="t2"]').count(), 1);
   await p.locator('tr[data-id="t2"] td[data-side="me"] .qline').click(); assert.equal(await n(), 1);   // 입력줄을 눌러도 안 풀림
+  assert.deepEqual(h.errors, []); await h.close();
+};
+T['줄을 눌러 고칠 때 긴 글도 줄바꿈돼 전부 보이고, Enter로 저장 (줄바꿈은 안 들어감)'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const long = '서비스자재팀에 파츠 선구매 요청하기 (이건 메일은 아니고 품의? 대기 중) 담당자 미국법인 확인 후 다시 회신 받아서 일정 정리하기';
+  await p.locator('tr[data-id="t2"] td[data-side="me"] .qline').click(); await p.keyboard.type(long); await p.keyboard.press('Enter');
+  const ln = p.locator('tr[data-id="t2"] td[data-side="me"] .ln', { hasText: '서비스자재팀' });
+  await ln.locator('.tx').click(); const ed = p.locator('textarea.tedit'); assert.equal(await ed.count(), 1);
+  const m = await ed.evaluate(e => ({ sh: e.scrollHeight, ch: e.clientHeight, sw: e.scrollWidth, cw: e.clientWidth }));
+  assert.ok(m.sh <= m.ch + 1 && m.sw <= m.cw + 1 && m.ch > 30, JSON.stringify(m));   // 여러 줄로 늘어나고, 숨은 글 없음
+  await p.keyboard.press('End'); await p.keyboard.type(' 끝'); await p.keyboard.press('Enter');
+  assert.equal(await p.locator('textarea.tedit').count(), 0);
+  assert.equal(await ln.locator('.tx').innerText(), long + ' 끝');
+  const nm = p.locator('tr[data-id="t2"] .nm'); await nm.click(); const ce = p.locator('textarea.cedit'); assert.equal(await ce.count(), 1);
+  await ce.evaluate(e => { e.value = 'PO\n2412'; e.dispatchEvent(new Event('input', { bubbles: true })); }); await ce.press('Enter');
+  assert.equal(await p.locator('tr[data-id="t2"] .nm').innerText(), 'PO 2412');
   assert.deepEqual(h.errors, []); await h.close();
 };
 T['건 줄: 올리면 ✕로 바로 지우고 Ctrl+Z로 살림, 고른 줄은 다시 누르거나 Esc로 풀림'] = async () => {
