@@ -90,7 +90,7 @@ function lineHtml(it, where, num) {
   var s = showSide(it), late = isLate(it), open = ui.openItem === it.id && where === 'board';
   var isSub = !!parentOf2(it), subs = !it.parent && s !== 'wait' ? subsOf(it) : [], subOpen = subs.filter(function (x) { return showSide(x) !== 'done'; });
   var hideUrg = subs.length && subFolded(it) ? subOpen.some(isLate) ? 'late' : subOpen.some(function (x) { return x.due && (dayDiff(x.due, now()) <= 0 || x.due - now() < 3 * HOUR); }) ? 'soon' : '' : '';
-  var chips = (s === 'wait' || isEsc(it) ? whoChip(it.who) : '') + chipHtml(dueChip(it));
+  var chips = (isEsc(it) ? whoChip(it.who) : '') + chipHtml(dueChip(it));
   var txt = esc(itemText(it));
   var LF = ui.linkFrom && IX.item[ui.linkFrom], lkCls = LF ? (LF.id === it.id ? ' lsrc' : LF.caseId === it.caseId ? ' ltgt' + (linked(LF, it) ? ' lon' : '') : '') : '';
   var past = where === 'board' && (IX.kids[it.id] || []).some(function (k) { var x = IX.item[k]; return x && !x.del; });
@@ -102,10 +102,12 @@ function lineHtml(it, where, num) {
   if (s === 'me') { var wk = (IX.kids[it.id] || []).filter(function (k) { return IX.item[k] && showSide(IX.item[k]) === 'wait'; }).length; if (wk) chips = '<span class="chip line" title="이 일에 이어진 답을 기다리는 중">답 기다리는 중 ' + wk + '</span>' + chips; }
   if (subs.length) h += '<button type="button" class="chip line subc" data-a="subFold" data-id="' + it.id + '" title="' + (subFolded(it) ? '하위 펼치기' : '하위 접기') + ' (끝난 하위 / 전체)">' + (subFolded(it) ? '▸' : '▾') + ' ' + (subs.length - subOpen.length) + '/' + subs.length + '</button>';
   if (ui.editItem === it.id) return h + '<input type="text" class="inp tedit" data-fk="tedit" data-c="itemRename" data-e="teditDone" data-id="' + it.id + '" value="' + esc(it.text) + '" aria-label="안건 고치기"></div>';
-  h += (num ? '<span class="ino">' + num + '</span>' : '') + '<span class="tx" title="' + txt + ' · 눌러서 바로 고치기">' + txt + '</span>';
+  if (s === 'wait' || (s === 'done' && it.prev === 'wait')) txt = txt.replace(/^\[답변대기\]\s*/, '');
+  var wtag = s === 'wait' || (s === 'done' && it.prev === 'wait') ? '<button type="button" class="wtag ' + (it.who || 'none') + '" data-a="whoCycle" data-id="' + it.id + '" title="누구 답을 기다리는지. 누르면 고객 ↔ 내부">' + (it.who === 'cu' ? '고객 회신 대기' : it.who === 'in' ? '내부 회신 대기' : '누구 답? 눌러서 고르기') + '</button>' : '';
+  h += (num ? '<span class="ino">' + num + '</span>' : '') + wtag + '<span class="tx" title="' + txt + ' · 눌러서 바로 고치기">' + txt + '</span>';
   var nMail = itemMails(it).length;
   var hasWait = (IX.kids[it.id] || []).some(function (k) { var x = IX.item[k]; return x && !x.del && colOf(x) === 'wait'; });
-  if ((s === 'me' || (s === 'done' && it.prev !== 'wait')) && !hasWait && !TOUCH) h += '<button type="button" class="lwait" data-a="itWait" data-id="' + it.id + '" title="이 일을 끝으로 하고, 답 기다림 칸에 같은 내용을 화살표로 이어서 만들어">→ 답 대기</button>';
+  if ((s === 'me' || (s === 'done' && it.prev !== 'wait')) && !hasWait && !TOUCH) h += ui.waitPick === it.id ? '<button type="button" class="lwait cu" data-a="itWait" data-who="cu" data-id="' + it.id + '" title="이 일을 끝으로 하고, 고객 답을 기다리는 줄을 화살표로 이어 만들어">고객</button><button type="button" class="lwait in" data-a="itWait" data-who="in" data-id="' + it.id + '" title="이 일을 끝으로 하고, 회사 내부 답을 기다리는 줄을 화살표로 이어 만들어">내부</button>' : '<button type="button" class="lwait" data-a="waitPick" data-id="' + it.id + '" title="답을 기다려야 하면 눌러서 고객 / 내부를 골라. 이 일은 끝으로, 회신 대기 줄이 화살표로 이어져 생겨">→ 회신 대기</button>';
   else if (s === 'done' && hasWait) h += '<span class="lwaiting" title="이 일에 이어진 답을 기다리는 중">답 기다리는 중</span>';
   h += '<button type="button" class="lmail' + (nMail ? ' has' : '') + (ui.mailIt === it.id ? ' on' : '') + '" data-a="itMail" data-id="' + it.id + '" title="이 일에서 주고받은 메일 붙여넣기' + (nMail ? ' · 붙은 메일 ' + nMail + '통' : '') + '" aria-label="메일 붙여넣기">' + ICO.mail + (nMail ? '<b>' + nMail + '</b>' : '') + '</button>';
   /* 줄에 올리면 딱지 자리에 뜨는 단추. 자리를 미리 잡아 둬서 글을 가리거나 밀지 않음 */
@@ -125,9 +127,9 @@ var FROM_WORD = { us: '보냄', cu: '받음', in: '내부', memo: '메모' };
 function mailBoxHtml(it) {
   var ms = itemMails(it);
   return '<div class="mbox" data-a="noop">' +
-    (ms.length ? '<div class="mlist">' + ms.map(function (l) { return '<div class="mrow"><span class="mt">' + fmtMD(l.t) + ' ' + fmtHM(l.t) + '</span><span class="chip ' + (l.from === 'cu' ? 'cu' : l.from === 'us' ? 'us' : '') + '">' + (FROM_WORD[l.from] || '메모') + '</span><span class="tx">' + esc(l.text) + '</span></div>'; }).join('') + '</div>' : '') +
-    '<textarea class="inp mpaste" data-fk="mbox" data-mbox="' + it.id + '" rows="3" placeholder="이 일에서 보낸 메일을 여기에 통째로 붙여넣어 (Ctrl+V). 붙여넣는 순간 저장돼" aria-label="메일 붙여넣기"></textarea>' +
-    '<div class="row"><span class="hint">제목 · 보낸 날짜만 남기고 본문은 저장 안 해. 직접 쓰면 Ctrl+Enter</span><span class="sp"></span><button type="button" class="btn sm" data-a="itMailClose">닫기</button></div></div>';
+    (ms.length ? '<div class="mlist">' + ms.map(function (l) { return '<div class="mrow"><span class="mt">' + fmtMD(l.t) + ' ' + fmtHM(l.t) + '</span><span class="chip ' + (l.from === 'cu' ? 'cu' : l.from === 'us' ? 'us' : '') + '">' + (FROM_WORD[l.from] || '메모') + '</span><span class="tx">' + esc(l.text) + '</span>' + bodyBtn(l) + '</div>' + bodyBlock(l); }).join('') + '</div>' : '') +
+    '<textarea class="inp mpaste" data-fk="mbox" data-mbox="' + it.id + '" rows="3" placeholder="이 일에서 보낸 메일을 여기에 통째로 붙여넣어 (Ctrl+V). 붙여넣는 순간 저장되고 위에 바로 보여" aria-label="메일 붙여넣기"></textarea>' +
+    '<div class="row"><span class="hint">본문까지 저장돼. 보낸 사람 · 날짜 · 제목 줄까지 같이 복사하면 날짜가 메일 날짜로 들어가. 직접 쓰면 Ctrl+Enter</span><span class="sp"></span><button type="button" class="btn sm" data-a="itMailClose">닫기</button></div></div>';
 }
 ACT.itMail = function (el, e) {
   if (e) { e.stopPropagation(); e.preventDefault(); }
@@ -135,24 +137,31 @@ ACT.itMail = function (el, e) {
   if (ui.mailIt) ui.focus = 'mbox'; render();
 };
 ACT.itMailClose = function (el, e) { if (e) e.stopPropagation(); ui.mailIt = ''; render(); };
+/* 제목이 없으면 본문에서 인사말(Dear … / Hi … / 안녕하세요)을 건너뛴 첫 줄 */
+function mailTitle(raw) {
+  var ls = String(raw || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+  var g = /^(dear|hi|hello|hey|good (morning|afternoon|evening)|to|cc|안녕|수신|참조)\b|^(dear|hi|hello)|^.{0,40}(님|께|team|팀)\s*[,，]?$|[,，]$/i;
+  var s = ls.filter(function (x) { return !g.test(x); })[0] || ls[0] || '(제목 없음)';
+  return s.length > 90 ? s.slice(0, 90) + '…' : s;
+}
 function itMailSave(it, raw) {
   raw = String(raw || ''); if (!raw.trim() || !it) return;
   var rows = parseMails(raw, it.caseId), out;
-  if (rows.length) out = rows.map(function (r) { var t = new Date(r.t).getTime(); return { t: isNaN(t) ? now() : t, from: r.unsure && r.unsure.from ? 'us' : r.from, text: (r.title || '').trim() || '(제목 없음)' }; });
-  else { var first = raw.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean)[0] || ''; out = [{ t: now(), from: 'us', text: first.length > 120 ? first.slice(0, 120) + '…' : first }]; }
-  ui.mailIt = '';
+  if (rows.length) out = rows.map(function (r) { var t = new Date(r.t).getTime(); return { t: isNaN(t) ? now() : t, from: r.unsure && r.unsure.from ? 'us' : r.from, text: (r.title || '').trim() || mailTitle(r.body), body: (r.body || '').trim() }; });
+  else out = [{ t: now(), from: 'us', text: mailTitle(raw), body: raw.trim() }];
+  ui.logOpen = ui.logOpen || {};
   change(function () {
-    out.forEach(function (o) { put('logs', { id: uid(), caseId: it.caseId, stepId: it.stepId || '', itemId: it.id, t: o.t, from: o.from, text: o.text, sum: '', shared: o.from === 'cu' ? 'n' : '' }); });
+    out.forEach(function (o) { var l = put('logs', { id: uid(), caseId: it.caseId, stepId: it.stepId || '', itemId: it.id, t: o.t, from: o.from, text: o.text, body: o.body, sum: '', shared: o.from === 'cu' ? 'n' : '' }); if (l && out.length === 1) ui.logOpen[l.id] = 1; });
     it.m = now(); touch('items', it);
   }, '메일 ' + out.length + '통을 붙였어: ' + itemText(it));
 }
 document.addEventListener('paste', function (e) {
   var ta = e.target && e.target.closest && e.target.closest('textarea[data-mbox]'); if (!ta) return;
-  setTimeout(function () { itMailSave(IX.item[ta.getAttribute('data-mbox')], ta.value); }, 0);
+  setTimeout(function () { var v = ta.value; ta.value = ''; itMailSave(IX.item[ta.getAttribute('data-mbox')], v); }, 0);
 });
 document.addEventListener('keydown', function (e) {
   var ta = e.target && e.target.closest && e.target.closest('textarea[data-mbox]'); if (!ta) return;
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); itMailSave(IX.item[ta.getAttribute('data-mbox')], ta.value); }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); var v = ta.value; ta.value = ''; itMailSave(IX.item[ta.getAttribute('data-mbox')], v); }
 });
 function pickRow(label, key, opts, val, act, id) {
   return '<div class="pick"><span class="pl">' + label + '</span>' + opts.map(function (o) {
@@ -263,8 +272,12 @@ function logRowHtml(l, c, short) {
   var t = short ? (dayDiff(l.t, now()) === 0 ? fmtHM(l.t) : fmtMD(l.t)) : (dayDiff(l.t, now()) === 0 ? '오늘 ' + fmtHM(l.t) : fmtMDW(l.t) + ' ' + fmtHM(l.t));
   var share = l.shared === 'n' ? '<button class="chip amber" data-a="logShare" data-id="' + l.id + '" title="누르면 공유함으로">' + (l.from === 'cu' ? '내부 공유 안 함' : '고객 회신 안 함') + '</button>' : l.shared === 'y' ? '<button class="chip" data-a="logShare" data-id="' + l.id + '">' + (l.from === 'cu' ? '내부 공유함' : '고객 회신함') + '</button>' : '';
   if (l.from === 'sys') return '<div class="rc' + (short ? ' short' : '') + '"><span class="tm' + (short ? ' short' : '') + '">' + t + '</span>' + (short ? '' : fromChip('sys')) + '<span class="tx mut">' + esc(l.text) + '</span></div>';
-  return '<div class="rc lg-row' + (short ? ' short' : '') + '" data-a="logEdit" data-id="' + l.id + '"><span class="tm' + (short ? ' short' : '') + '">' + t + '</span>' + fromChip(l.from) + '<span class="tx" title="' + esc(l.text + (l.sum ? ' · ' + l.sum : '')) + '">' + esc(l.text) + (l.sum ? ' <span class="mut">· ' + esc(l.sum) + '</span>' : '') + '</span>' + share + '</div>';
+  return '<div class="rc lg-row' + (short ? ' short' : '') + '" data-a="logEdit" data-id="' + l.id + '"><span class="tm' + (short ? ' short' : '') + '">' + t + '</span>' + fromChip(l.from) + '<span class="tx" title="' + esc(l.text + (l.sum ? ' · ' + l.sum : '')) + '">' + esc(l.text) + (l.sum ? ' <span class="mut">· ' + esc(l.sum) + '</span>' : '') + '</span>' + share + bodyBtn(l) + '</div>' + bodyBlock(l);
 }
+/* 메일 본문: 줄의 "본문 보기"를 누르면 그 밑에 펼침 */
+function bodyBtn(l) { return l.body ? '<button type="button" class="bodyb' + (ui.logOpen && ui.logOpen[l.id] ? ' on' : '') + '" data-a="logBody" data-id="' + l.id + '">' + (ui.logOpen && ui.logOpen[l.id] ? '본문 접기 ▴' : '본문 보기 ▾') + '</button>' : ''; }
+function bodyBlock(l) { return l.body && ui.logOpen && ui.logOpen[l.id] ? '<div class="mbody" data-a="noop">' + esc(l.body) + '</div>' : ''; }
+ACT.logBody = function (el, e) { if (e) { e.stopPropagation(); e.preventDefault(); } var id = el.getAttribute('data-id'); ui.logOpen = ui.logOpen || {}; if (ui.logOpen[id]) delete ui.logOpen[id]; else ui.logOpen[id] = 1; render(); };
 var LOG_FROM = [['memo', '메모', ''], ['cu', '고객 → 우리', 'cu'], ['us', '우리 → 고객', 'us'], ['in', '내부', 'in']];
 function logAddHtml(key, ph) {
   var st = ui[key];
@@ -696,7 +709,7 @@ ACT.logShare = function (el, e) {
 ACT.logEdit = function (el, e) {
   if (e.target.closest('[data-a="logShare"]')) return;
   var l = doc.logs.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!l) return;
-  ui.modal = { type: 'log', id: l.id, t: toLocalInput(l.t), from: l.from, text: l.text, sum: l.sum || '', stepId: l.stepId || '', shared: l.shared || '' };
+  ui.modal = { type: 'log', id: l.id, t: toLocalInput(l.t), from: l.from, text: l.text, sum: l.sum || '', stepId: l.stepId || '', shared: l.shared || '', body: l.body || '' };
   render();
 };
 
@@ -884,15 +897,21 @@ ACT.itAsk = function (el, e) {
 };
 
 /* 내 차례 줄의 "→ 답 대기": 이 일은 끝(줄 그음) + 답 기다림 칸에 같은 내용을 화살표로 이어 만들고, 바로 이름을 고칠 수 있게 */
+ACT.waitPick = function (el, e) { if (e) { e.stopPropagation(); e.preventDefault(); } var id = el.getAttribute('data-id'); ui.waitPick = ui.waitPick === id ? '' : id; render(); };
+ACT.whoCycle = function (el, e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  var it = IX.item[el.getAttribute('data-id')]; if (!it) return;
+  change(function () { it.who = it.who === 'cu' ? 'in' : 'cu'; it.m = now(); touch('items', it); });
+};
 ACT.itWait = function (el, e) {
   if (e) { e.stopPropagation(); e.preventDefault(); }
-  var it = IX.item[el.getAttribute('data-id')], nw; if (!it) return;
+  var it = IX.item[el.getAttribute('data-id')], nw; if (!it) return; ui.waitPick = '';
   change(function () {
     if (showSide(it) !== 'done') setSide(it, 'done', '답 기다림으로 넘김');
-    nw = newItem(it.caseId, 'wait', it.text.replace(/\s*(메일|이메일)?\s*(보내기|보냄|보내|요청하기|요청)$/, '') + ' 답', { stepId: it.stepId, noParse: true, ref: it.id });
+    nw = newItem(it.caseId, 'wait', it.text, { stepId: it.stepId, noParse: true, ref: it.id, who: el.getAttribute('data-who') || '' });
     ui.editItem = nw.id; ui.focus = 'tedit';
   }, '답 기다림으로 이었어: ' + it.text);
-  var inp = document.querySelector('[data-fk="tedit"]'); if (inp) inp.select();
+  var inp = document.querySelector('[data-fk="tedit"]'); if (inp) { var L = inp.value.length; inp.setSelectionRange(L, L); }
 };
 /* 내 차례 줄의 "+ 답 기다림": 같은 건의 답 기다림 칸에 쓰기 상자를 열고, 쓰는 것마다 이 줄에 자동으로 이음 (여러 개 연달아 가능) */
 ACT.addReply = function (el, e) {

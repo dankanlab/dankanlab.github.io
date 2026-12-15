@@ -147,6 +147,7 @@ document.addEventListener('click', function (e) {
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],[data-a="factOpen"],[data-a="newCaseOpen"],#toast')) { closeFloat(); render(); return; } }
   var wasEdit = false;
+  if (ui.waitPick && !t.closest('.lwait')) { ui.waitPick = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.mailIt && !t.closest('.mbox,.lmail')) { ui.mailIt = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
@@ -191,6 +192,7 @@ document.addEventListener('keydown', function (e) {
     if (ui.editItem) { ui.editItem = ''; render(); return; }
     if (ui.editCase) { ui.editCase = ''; render(); return; }
     if (ui.mailIt) { ui.mailIt = ''; render(); return; }
+    if (ui.waitPick) { ui.waitPick = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }
     if (closeFloat()) { render(); return; }
     if (ui.modal) { if (ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } return; }
@@ -206,8 +208,7 @@ document.addEventListener('keydown', function (e) {
     if (tg === 'INPUT' && el.type !== 'checkbox' || tg === 'TEXTAREA' || tg === 'SELECT') return;
     e.preventDefault();
     var isRedo = k === 'y' || e.shiftKey;
-    if (isRedo ? redo() : undo()) { render(); toast(isRedo ? '다시 했어 (Ctrl+Y)' : '되돌렸어 (Ctrl+Z)'); }
-    else toast(isRedo ? '다시 할 게 없어' : '되돌릴 게 없어');
+    if (isRedo ? redo() : undo()) { render(); var tt = document.getElementById('toast'); if (tt) tt.innerHTML = ''; }   // 사용자: 단축키 땐 아무 알림도 띄우지 말 것
     return;
   }
   var isEnter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';

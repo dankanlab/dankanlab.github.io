@@ -223,6 +223,7 @@ function logDlgHtml(m) {
     fld('보낸 쪽', '<select class="inp lg" data-m="modal.from" data-c="rerender">' + LOG_FROM.map(function (o) { return '<option value="' + o[0] + '"' + (m.from === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') + '</div>' +
     fld('제목 · 한 줄', '<input type="text" class="inp lg" data-fk="ltext" data-m="modal.text" data-e="logDlgSave" value="' + esc(m.text) + '">') +
     fld('한 줄 요약 (안 써도 돼)', '<input type="text" class="inp lg" data-m="modal.sum" data-e="logDlgSave" value="' + esc(m.sum) + '">') +
+    fld('본문', '<textarea class="inp" rows="8" data-m="modal.body" placeholder="메일 본문 (안 써도 돼)">' + esc(m.body || '') + '</textarea>') +
     '<div style="display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px">' + fld('단계', '<select class="inp lg" data-m="modal.stepId"><option value="">단계 없음</option>' + (c.steps || []).map(function (s) { return '<option value="' + s.id + '"' + (m.stepId === s.id ? ' selected' : '') + '>' + esc(s.no + ' ' + s.name) + '</option>'; }).join('') + '</select>') +
     (m.from === 'cu' || m.from === 'in' ? fld(m.from === 'cu' ? '내부 공유' : '고객 회신', '<select class="inp lg" data-m="modal.shared"><option value=""' + (!m.shared ? ' selected' : '') + '>표시 안 함</option><option value="n"' + (m.shared === 'n' ? ' selected' : '') + '>아직 안 함</option><option value="y"' + (m.shared === 'y' ? ' selected' : '') + '>함</option></select>') : '') + '</div>';
   return dlg('기록 수정', b, '<button class="btn danger" data-a="logDelete">지우기</button><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="logDlgSave">저장</button>');
@@ -230,7 +231,7 @@ function logDlgHtml(m) {
 ACT.logDlgSave = ENT.logDlgSave = function () {
   var m = ui.modal, l = doc.logs.filter(function (x) { return x.id === m.id; })[0]; ui.modal = null; if (!l) { render(); return; }
   var t = new Date(m.t).getTime(), text = (m.text || '').trim();
-  change(function () { if (!isNaN(t)) l.t = t; l.from = m.from; if (text) l.text = text; l.sum = (m.sum || '').trim(); l.stepId = m.stepId || ''; l.shared = (m.from === 'cu' || m.from === 'in') ? m.shared || '' : ''; touch('logs', l); });
+  change(function () { if (!isNaN(t)) l.t = t; l.from = m.from; if (text) l.text = text; l.sum = (m.sum || '').trim(); if (m.body != null) l.body = m.body; l.stepId = m.stepId || ''; l.shared = (m.from === 'cu' || m.from === 'in') ? m.shared || '' : ''; touch('logs', l); });
 };
 ACT.logDelete = function () { var m = ui.modal, l = doc.logs.filter(function (x) { return x.id === m.id; })[0]; ui.modal = null; if (l) change(function () { l.del = 1; touch('logs', l); }, '기록을 지웠어'); else render(); };
 
@@ -411,7 +412,7 @@ function parseMails(raw, presetCase) {
     }
     var st = cs && curStep(cs);
     var t = parseMailDate(x.date); if (!t) { t = now(); unsure.t = 1; }
-    return { on: !!cs, t: toLocalInput(t), from: from, title: x.subj || '(제목 없음)', coId: co ? co.id : '', caseId: cs ? cs.id : '', stepId: st ? st.id : '', addItem: false, unsure: unsure };
+    return { on: !!cs, t: toLocalInput(t), from: from, title: x.subj || '(제목 없음)', coId: co ? co.id : '', caseId: cs ? cs.id : '', stepId: st ? st.id : '', addItem: false, unsure: unsure, body: (x.body || '').trim() };
   });
 }
 function mailRowsHtml(m) {
@@ -450,7 +451,7 @@ ACT.mailSave = function () {
     rows.forEach(function (r) {
       var t = new Date(r.t).getTime(); if (isNaN(t)) t = now();
       var title = (r.title || '').trim() || '(제목 없음)';
-      put('logs', { id: uid(), caseId: r.caseId, stepId: r.stepId || '', itemId: '', t: t, from: r.from, text: title, sum: '', shared: r.from === 'cu' ? 'n' : '' });
+      put('logs', { id: uid(), caseId: r.caseId, stepId: r.stepId || '', itemId: '', t: t, from: r.from, text: title, body: r.body || '', sum: '', shared: r.from === 'cu' ? 'n' : '' });
       if (r.addItem) newItem(r.caseId, 'me', (r.from === 'cu' ? '내부 공유: ' : '회신: ') + title, { stepId: r.stepId || '', noParse: true });
     });
   }, '메일 ' + rows.length + '통을 붙였어');

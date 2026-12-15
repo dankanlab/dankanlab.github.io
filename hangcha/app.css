@@ -734,3 +734,18 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .ctool.cdel .ico{width:13px;height:13px}
 .bd tbody tr:hover .ctool.cdel,.bd tbody tr.sel .ctool.cdel,.ctool.cdel:focus-visible{opacity:1}
 .ctool.cdel:hover{border-color:var(--red,#D93025);color:var(--red-t,#B3261E);background:#FDECEC}
+/* 메일 본문 펼치기 */
+.bodyb{flex:none;height:22px;padding:0 7px;border:1px solid var(--line-3);border-radius:var(--r-sm);background:var(--surface);color:var(--t2);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.bodyb:hover,.bodyb.on{border-color:var(--accent);color:var(--accent-t);background:var(--accent-bg)}
+.mbody{margin:2px 0 8px;padding:10px 12px;max-height:360px;overflow:auto;border:1px solid var(--line-2);border-left:3px solid var(--accent);border-radius:var(--r-sm);background:#FAFBFC;color:var(--t1);font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;cursor:text;user-select:text}
+/* 답 기다림: 누구 답인지 줄 앞에 크게 (고객 보라 · 내부 청록) */
+.wtag{flex:none;height:22px;padding:0 7px;margin-top:-1px;border-radius:var(--r-sm);border:1.5px solid transparent;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.wtag.cu{background:var(--cu-bg);color:var(--cu-t);border-color:var(--cu-t)}
+.wtag.in{background:var(--in-bg);color:var(--in-t);border-color:var(--in-t)}
+.wtag.none{background:#FFF4D6;color:#8A5A00;border:1.5px dashed #C99A2E}
+.ln.done .wtag{opacity:.6}
+.lwait.cu{color:var(--cu-t)}.lwait.cu:hover{border-color:var(--cu-t);background:var(--cu-bg);color:var(--cu-t)}
+.lwait.in{color:var(--in-t)}.lwait.in:hover{border-color:var(--in-t);background:var(--in-bg);color:var(--in-t)}
+.lwait.cu,.lwait.in{font-weight:800}
+.lwait.cu{border-color:var(--cu-t);background:var(--cu-bg)}
+.lwait.in{border-color:var(--in-t);background:var(--in-bg)}
