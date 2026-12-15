@@ -422,7 +422,7 @@ function driveDelete(id) { return gapi(DRIVE + '/' + id, { method: 'DELETE' }); 
 
 var syncBusy = false, syncAgain = false, syncTimer = 0, lastPull = 0, backoff = 0;
 function syncSoon(ms) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms == null ? 0 : ms); }
-function setSY(state, msg) { SY.state = state; SY.msg = msg || ''; if (state === 'ok') SY.at = now(); paintSync(); }
+function setSY(state, msg) { var was = SY.state; SY.state = state; SY.msg = msg || ''; if (state === 'ok') SY.at = now(); paintSync(); if (was !== state && (/^(auth|noapi|err)$/.test(state) || /^(auth|noapi|err)$/.test(was))) later(); }   // 위 알림 띠가 바뀌면 화면도 다시 그림
 /* 받은 자료를 지금 자료에 합침. 화면이 바뀌면 true */
 function absorb(remote) {
   var merged = mergeDocs(doc, normDoc(remote));
