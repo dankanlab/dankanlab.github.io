@@ -3,21 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#F2F4F7">
-<title>승훈스 진행사항</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=46">
+<title>승훈스 진행사항 · 새 주소로 옮김</title>
 </head>
-<body>
-<div id="app"><noscript>이 화면은 자바스크립트를 켜야 열려.</noscript></div>
-<div id="toast" aria-live="polite"></div>
-<script src="app.js?v=46"></script>
+<body style="font:16px/1.6 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#F3F4F6;color:#14171C">
+<div style="background:#fff;padding:28px 32px;border-radius:12px;border:1px solid #E6E8EC;max-width:420px">
+<strong style="font-size:18px">새 주소로 옮겼어</strong>
+<p>자동으로 넘어가. 안 넘어가면 눌러 줘.</p>
+<p><a id="go" href="https://hangcha-board.github.io/" style="color:#2459D9;font-weight:600">https://hangcha-board.github.io/</a></p>
+</div>
+<script src="move.js"></script>
 </body>
 </html>
