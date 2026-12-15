@@ -124,7 +124,7 @@ T['기다리던 답이 시간을 넘기면 내 차례로 넘어오고 제목에 
   await h.page.clock.fastForward('01:02:00'); await h.page.waitForTimeout(200);
   const me = await h.page.locator('td[data-side="me"] .ln.late').innerText();
   assert.ok(/전화하기 · 도면 승인 답 없음/.test(me) && /2분 지남/.test(me), me);
-  assert.equal(await h.page.title(), '(1) 항차 상황판');
+  assert.equal(await h.page.title(), '(1) 승훈스 진행사항');
   await h.page.locator('td[data-side="me"] .ln.late').hover(); await h.page.click('td[data-side="me"] .ln.late [data-a="itRetry"]');
   assert.ok(/16:52까지/.test(await h.page.locator('td[data-side="wait"] .ln').innerText()));
   await h.close();
