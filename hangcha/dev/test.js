@@ -395,6 +395,17 @@ T['건 줄: 올리면 ✕로 바로 지우고 Ctrl+Z로 살림, 고른 줄은 �
   assert.deepEqual(h.errors, []); await h.close();
 };
 
+T['+ 회차는 누를 때마다 딱 한 줄 (처음엔 지금 내용 그대로 1차)'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const lots = () => p.locator('.bd tbody tr.lotr').count();
+  const n0 = await lots();
+  await p.locator('tr[data-id="t2"] [data-a="lotAdd"]').click(); await p.waitForTimeout(150);
+  assert.equal(await lots(), n0 + 1);
+  await p.locator('tr[data-id="t2"] [data-a="lotAdd"]').click(); await p.waitForTimeout(150);
+  assert.equal(await lots(), n0 + 2);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
 (async () => {
   const only = process.argv[2]; let fail = 0;
   for (const k of Object.keys(T)) {

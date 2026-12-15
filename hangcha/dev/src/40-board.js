@@ -419,16 +419,18 @@ function lotListHtml(o) {
       '<input type="text" class="qline" data-fk="sub-' + o.id + '" data-id="' + o.id + '" data-e="subAdd" placeholder="여기에 입력하고 Enter (예: PO 2412)" title="PO처럼 따로 챙길 것마다 한 줄. 전체 판에서 이 건 아래에 줄이 생겨" aria-label="하위 건 더하기"></div>';
   }
   var h = '<div class="sec" style="gap:2px"><div class="row" style="margin-bottom:4px"><div class="sh"><span>납품 회차</span><span class="n">' + (o.qty ? '총 ' + esc(o.qty) + '대' + (sum && sum !== +o.qty ? ' · 회차 합 ' + sum + '대' : '') : ks.length ? '회차 합 ' + sum + '대' : '') + '</span></div><button class="btn sm sp" data-a="lotAdd" data-id="' + o.id + '">' + ICO.plus + '회차</button></div>';
-  if (!ks.length) return h + '<span class="hint">한 번에 보내는 주문이야. 나눠 보내게 되면 + 회차를 눌러. 지금 날짜 · 대수가 1차가 돼.</span></div>';
+  if (!ks.length) return h + '<span class="hint">한 번에 보내는 주문이야. 나눠 보내게 되면 + 회차를 눌러. 누를 때마다 한 줄씩(1차, 2차 …) 생기고, 1차는 지금 날짜 · 대수를 그대로 가져가.</span></div>';
   return h + ks.map(rowOf).join('') + '</div>';
 }
+function x0msg(o) { return lotsOfOrder(o).length ? lotNo(lotsOfOrder(o).length) + '를 더했어' : '1차를 만들었어. 나눠 보내면 + 회차를 한 번 더'; }
 ACT.lotAdd = function (el) {
   var o = IX.cs[el.getAttribute('data-id')]; if (!o) return;
   var x; change(function () {
     var n = lotsOfOrder(o).length;
-    if (!n) { addLotCase(o, 0, o.qty || '', o.date || '', o.ship || '', o.mode || '', o.shipAuto); n = 1; }   // 한 줄로 가던 주문을 나눔: 지금 내용이 1차
-    x = addLotCase(o, n, '', '', ''); o.closed = false; touch('cases', o);
-  }, '회차를 더했어');
+    /* 한 번 누르면 딱 한 줄. 처음엔 지금 날짜 · 대수를 그대로 가진 1차, 그다음부터 2차 · 3차 … */
+    x = n ? addLotCase(o, n, '', '', '') : addLotCase(o, 0, o.qty || '', o.date || '', o.ship || '', o.mode || '', o.shipAuto);
+    o.closed = false; touch('cases', o);
+  }, x0msg(o));
   if (x) { if (ui.fold) delete ui.fold[o.id]; selectCase(x.id, false, true); }
 };
 ACT.sideTab = function (el) { ui.sideTab = el.getAttribute('data-v'); saveUi(); render(); };
