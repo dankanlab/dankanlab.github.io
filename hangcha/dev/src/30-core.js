@@ -56,6 +56,7 @@ function render() {
   if (ui.sel && !IX.cs[ui.sel]) ui.sel = '';
   if (ui.openItem && !IX.item[ui.openItem]) ui.openItem = '';
   applyZoom();
+  var fl = window.__flipPre || (window.__flip ? flipMeasure(root) : null); window.__flip = false; window.__flipPre = null;
   var html = appHtml(); rendering = true;
   try { root.innerHTML = lastHtml = html; } finally { rendering = false; }
   [].forEach.call(root.querySelectorAll('[data-sc]'), function (el) { var k = el.getAttribute('data-sc'); if (sc[k]) el.scrollTop = sc[k]; });
@@ -72,6 +73,32 @@ function render() {
   var late = 0; Object.keys(IX.item).forEach(function (k) { if (isLate(IX.item[k]) && !IX.cs[IX.item[k].caseId].closed) late++; });
   document.title = (late ? '(' + late + ') ' : '') + '승훈스 진행사항';
   drawLinks();
+  if (fl && flipPlay(root, fl)) setTimeout(drawLinks, 230);
+}
+/* 접기 · 펴기 · 옮기기 때 줄들이 순간 이동하지 않고 스르륵 (FLIP: 그리기 전 자리 → 새 자리로 0.2초) */
+var FLIP_SEL = '.bd tbody tr[data-id], .bd .ln[data-id]';
+function flipKey(el) { return (el.tagName === 'TR' ? (el.classList.contains('cohr') ? 'c' : 'r') : 'l') + el.getAttribute('data-id'); }
+function flipMeasure(root) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  var m = {}; [].forEach.call(root.querySelectorAll(FLIP_SEL), function (el) { m[flipKey(el)] = el.getBoundingClientRect().top; }); return m;
+}
+function flipPlay(root, fl) {
+  var z = window.ZM || 1, moved = [], trDy = new Map(), vh = innerHeight;
+  [].forEach.call(root.querySelectorAll(FLIP_SEL), function (el) {
+    var top = el.getBoundingClientRect().top, k = flipKey(el), old = fl[k];
+    if (old == null) { if (top < vh + 40 && top > -400) el.classList.add('flin'); return; }
+    var dy = old - top, tr = el.tagName === 'TR' ? null : el.closest('tr');
+    if (tr) dy -= trDy.get(tr) || 0; else trDy.set(el, dy);
+    if (Math.abs(dy) < 1 || (top > vh + 40 && old > vh + 40)) return;
+    el.style.transition = 'none'; el.style.transform = 'translateY(' + dy / z + 'px)'; moved.push(el);
+  });
+  if (!moved.length) return false;
+  void document.body.offsetHeight;
+  moved.forEach(function (el) {
+    el.style.transition = 'transform .2s cubic-bezier(.2,.7,.2,1)'; el.style.transform = '';
+    setTimeout(function () { el.style.transition = ''; }, 240);
+  });
+  return true;
 }
 /* 고치는 칸은 글 전체가 줄바꿈돼 한 번에 보이게: 글 길이만큼 높이를 늘림 (옆으로 스크롤 X) */
 function autoH(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }

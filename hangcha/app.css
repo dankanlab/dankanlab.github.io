@@ -369,7 +369,7 @@ textarea.autoh{display:block;resize:none;overflow:hidden;padding-top:1px;padding
 /* 끌기: 잡을 수 있는 줄은 손 커서, 끄는 중엔 주먹 커서(화면 전체) */
 .ln[data-dg]{cursor:grab}
 html.dragging,html.dragging *{cursor:grabbing !important;user-select:none !important}
-.ln.dsrc,tr.dsrc td{opacity:.35}
+
 .bd tr[data-id]:not(.cohr) td:first-child .cs{cursor:grab}
 .bd tbody tr.cbefore td{box-shadow:inset 0 4px 0 var(--accent) !important}
 .bd tbody tr.cafter td{box-shadow:inset 0 -4px 0 var(--accent) !important}
@@ -926,6 +926,25 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
 .ln:hover>.xdel,.ln:focus-within>.xdel,.xdel:focus-visible{visibility:visible}
 @media (hover:hover){.ln{padding-right:30px}}
 
-.bd tbody tr.cohr>th{position:relative;padding-right:34px}
-.bd tbody tr.cohr>th>.xdel{right:6px}
-.bd tbody tr.cohr:hover>th>.xdel{visibility:visible}
+.cohw .xdel{position:static;transform:none;flex:none;margin-left:2px;width:26px;height:26px}
+.bd tbody tr.cohr:hover .cohw .xdel{visibility:visible}
+/* 접기 · 펴기로 새로 나타난 줄: 살짝 내려오며 나타남 */
+.flin{animation:flin .2s cubic-bezier(.2,.7,.2,1)}
+@keyframes flin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.flin{animation:none}}
+/* 끌기: 손을 따라오는 반투명 블록 + 밀려나는 줄 + 들어갈 자리(점선 빈칸) */
+.dghost2{position:fixed;z-index:80;pointer-events:none;opacity:.88;background:var(--surface);border-radius:var(--r-md);box-shadow:0 14px 34px rgba(16,24,40,.22),0 0 0 1px rgba(16,24,40,.08);overflow:hidden}
+.dghost2>.ln{margin:0;background:var(--surface)}
+.dghost2 .xdel,.dghost2 .qa{display:none}
+.dgt{border:0}
+.dgt tbody td{background:var(--surface)}
+.dsib{transition:transform .16s cubic-bezier(.2,.7,.2,1)}
+.ln.dsrc{background:var(--accent-bg) !important;box-shadow:inset 0 0 0 1.5px var(--accent-line);border-radius:var(--r-sm)}
+.ln.dsrc>*{visibility:hidden}
+.ln.dsrc::before,.ln.dsrc::after{display:none}
+.bd tbody tr.dsrc>td{background:var(--accent-bg) !important}
+.bd tbody tr.dsrc>td>*{visibility:hidden}
+/* 스크롤해도 칸 머리 + 지금 보는 업체 이름 줄이 맨 위에 붙어 있음. 다음 업체 줄이 올라오면 밀어내고 바뀜 */
+.bd thead th{z-index:4}
+.bd tbody.cog>tr.cohr{position:sticky;top:40px;z-index:3}
+@media (max-width:900px){.bd tbody.cog{display:block}.bd tbody.cog>tr.cohr{top:0}}

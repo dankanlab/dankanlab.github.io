@@ -318,7 +318,9 @@ T['건끼리 끌어서 순서를 바꾸고, 건 · 안건에 번호가 붙고, �
   const bs = await src.boundingBox(), bd = await dst.boundingBox();
   await p.mouse.move(bs.x + 10, bs.y + bs.height / 2); await p.mouse.down(); await p.mouse.move(bs.x + 10, bs.y - 6, { steps: 3 });
   await p.mouse.move(bd.x + 200, bd.y + 6, { steps: 5 });
-  assert.equal(await p.locator('html.dragging').count(), 1); assert.equal(await p.locator('tr.cbefore').count(), 1); assert.equal(await p.locator('#dlabel').innerText(), '여기로 이동');
+  assert.equal(await p.locator('html.dragging').count(), 1); assert.equal(await p.locator('#dghost.dghost2').count(), 1);   // 반투명 블록이 따라옴
+  assert.match(await p.locator('tr[data-id="b1"]').evaluate(e => e.style.transform), /translateY\(\d/);                    // 위 건이 아래로 밀려남
+  assert.match(await p.locator('tr[data-id="b2"]').evaluate(e => e.className), /dsrc/);
   await p.mouse.up(); await p.waitForTimeout(200);
   assert.deepEqual(await names(), ['1 전원 장치 고장', '2 유상 부품 PO 3건']);
   assert.equal(await p.locator('.bd thead th').count(), 4);                       // 건 · 고객 회신 대기 · 내 차례 · 내부 회신 대기
