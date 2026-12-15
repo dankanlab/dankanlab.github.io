@@ -48,7 +48,7 @@ T['로그인 표가 만료되면 조용히 다시 받아 저장을 이어감'] =
   await h.page.reload(); await h.page.waitForSelector('.bd tbody tr'); await settle(h.page, 1500);
   assert.equal(h.G.auths, before + 1);
   assert.ok(/저장됨/.test(await h.page.locator('.sync').innerText()));
-  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr):not(.cogap)').count(), 1);
+  assert.equal(await h.page.locator('.bd tbody tr[data-a="select"]').count(), 1);
   await h.close();
 };
 T['조용히 다시 받기가 실패하면 알리고 이 PC 저장은 계속됨'] = async () => {
@@ -97,7 +97,7 @@ T['계정을 바꾸면 자료가 섞이지 않음'] = async () => {
   await h.page.waitForSelector('.login');
   h.G.current = 'u2';
   await h.page.click('[data-a="login"]'); await h.page.waitForSelector('.hd'); await settle(h.page, 800);
-  assert.equal(await h.page.locator('.bd tbody tr:not(.cohr):not(.cogap)').count(), 0);
+  assert.equal(await h.page.locator('.bd tbody tr[data-a="select"]').count(), 0);
   await addCase(h.page, 'Beta', 'u2의 건'); await settle(h.page);
   assert.equal(h.remote('u2').cases[0].name, 'u2의 건'); assert.equal(h.remote('u1').cases.length, 1); assert.equal(h.remote('u1').cases[0].name, 'u1의 건');
   await h.page.click('.hd [data-a="menu"]:last-child'); await h.page.click('[data-a="logout"]'); await h.page.click('[data-a="doLogout"]');
@@ -121,7 +121,7 @@ T['내보낸 파일을 다른 브라우저에서 가져오면 그대로 보임']
   const b = await H.open({ mode: 'local', seed: 'empty', now: NOW, server: h.srv, browser: h.browser, google: h.G });
   const [fc] = await Promise.all([b.page.waitForEvent('filechooser'), b.page.click('[data-a="import"]')]);
   await fc.setFiles(f); await b.page.waitForSelector('.dlg'); await b.page.click('[data-a="importDo"][data-v="merge"]');
-  assert.equal(await b.page.locator('.bd tbody tr:not(.cohr):not(.cogap)').count(), 11);
+  assert.equal(await b.page.locator('.bd tbody tr[data-a="select"]').count(), 11);
   assert.equal(await b.page.locator('.bd thead th').nth(2).innerText(), await h.page.locator('.bd thead th').nth(2).innerText());
   await h.close();
 };
@@ -262,10 +262,11 @@ T['줄을 끌어서 같은 칸 안에서 순서를 바꿈'] = async () => {
 T['한 줄에서 답 기다림이 둘로 갈리면 갈래마다 색이 다르고 각자 이어짐'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="t2"]';
   await p.locator(row + ' td[data-side="me"] .qline').click(); await p.keyboard.type('양쪽에 문의'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
-  await p.locator(row + ' td[data-side="me"] .ln').hover(); await p.click(row + ' td[data-side="me"] .ln [data-a="addReply"]');
-  await p.keyboard.type('내부 답'); await p.keyboard.press('Enter'); await p.keyboard.type('고객 답'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
-  const w = p.locator(row + ' td.c-cu .ln'); assert.equal(await w.count(), 2);   // + 답은 고객 답 칸에 열림
-  await w.nth(0).hover(); await w.nth(0).locator('[data-a="itReply"]').click();     // 내부 답이 옴 → 그 갈래만 내 차례로 이어짐
+  const src = p.locator(row + ' td[data-side="me"] .ln').first();
+  await src.hover(); await src.locator('.lwait.cu').click(); await p.keyboard.press('Control+a'); await p.keyboard.type('내부 답'); await p.keyboard.press('Enter');
+  await src.hover(); await src.locator('.lwait.cu').click(); await p.keyboard.press('Control+a'); await p.keyboard.type('고객 답'); await p.keyboard.press('Enter');   // 끝난 줄에서도 꼬리를 또 달 수 있음
+  const w = p.locator(row + ' td.c-cu .ln:not(.done)'); assert.equal(await w.count(), 2);
+  await w.nth(0).hover(); await w.nth(0).locator('[data-a="itToMe"]').click(); await p.keyboard.press('Control+a'); await p.keyboard.type('회신: 내부'); await p.keyboard.press('Enter');   // 내부 답이 옴 → 그 갈래만 내 차례로 이어짐
   const col = (sel) => p.locator(sel).evaluateAll(els => els.map(e => e.style.getPropertyValue('--lc')));
   const lc = await p.locator(row + ' .ln').evaluateAll(els => els.map(e => [e.querySelector('.tx').textContent, e.style.getPropertyValue('--lc')]));
   const m = Object.fromEntries(lc);
@@ -355,7 +356,7 @@ T['내 차례의 "→ 답 대기": 그 일은 끝으로, 답 기다림에 화살
   const ln = p.locator('tr[data-id="b1"] td[data-side="me"] .ln:not(.done)').first();
   const id = await ln.getAttribute('data-id'), txt = await ln.locator('.tx').innerText();
   const before = await p.locator('tr[data-id="b1"] td.c-cu .ln:not(.done)').count();
-  await ln.locator('.lwait.cu').click(); await p.waitForTimeout(150);   // ← 고객: 한 번 누르면 고객 답 칸으로
+  await ln.hover(); await ln.locator('.lwait.cu').click(); await p.waitForTimeout(150);   // 고객 →: 한 번 누르면 고객 회신 대기 칸으로
   assert.equal(await p.locator('.pop, .ov').count(), 0);
   assert.equal(await p.locator('.ln.done[data-id="' + id + '"]').count() >= 1, true);
   const ed = p.locator('tr[data-id="b1"] td.c-cu textarea.tedit'); assert.equal(await ed.count(), 1);
@@ -365,7 +366,7 @@ T['내 차례의 "→ 답 대기": 그 일은 끝으로, 답 기다림에 화살
   assert.equal(await p.locator('tr[data-id="b1"] td.c-cu .ln:not(.done)').count(), before + 1);
   const ref = await p.evaluate((wid) => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])).items.filter(x => x.id === wid)[0].ref, await w.getAttribute('data-id'));
   assert.equal(ref, id);
-  assert.equal(await p.locator('.ln.done[data-id="' + id + '"] .lwait').count(), 0);   // 끝난 줄엔 넘기기 단추 없음
+  assert.equal(await p.locator('.ln.done[data-id="' + id + '"] .lwait').count(), 2);   // 끝난 줄에도 올리면 ← 내부 / 고객 → (꼬리 더 달기)
   assert.equal(await p.locator('tr[data-id="b1"] td.c-me .ln.done[data-id="' + id + '"]').count(), 1);   // 열린 줄로 이어지는 끝난 줄은 (작게) 남음
   assert.deepEqual(h.errors, []); await h.close();
 };
@@ -453,10 +454,10 @@ T['본문만 붙여도 인사말 말고 내용 줄이 제목이 되고, 본문�
 };
 
 const docOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(k => /^hc_doc/.test(k))[0])));
-T['3칸: 칸 머리가 고객 답 · 내 차례 · 내부 답이고, 쓴 칸대로 누구 답인지 정해지며, 오른쪽 창은 없음'] = async () => {
+T['3칸: 칸 머리가 내부 답 · 내 차례 · 고객 답이고, 쓴 칸대로 누구 답인지 정해지며, 오른쪽 창은 없음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="b1"]';
   const th = await txts(p, '.bd thead th');
-  assert.match(th[1], /고객 회신 대기/); assert.match(th[2], /내 차례/); assert.match(th[3], /내부 회신 대기/);
+  assert.match(th[1], /내부 회신 대기/); assert.match(th[2], /내 차례/); assert.match(th[3], /고객 회신 대기/);
   assert.equal(await p.locator('.side, .sback').count(), 0);
   assert.equal(await p.locator(row + ' td.c-in .ln:not(.done)', { hasText: '납품예정일 확인' }).count(), 1);   // 내부 답은 내부 칸에만
   assert.equal(await p.locator(row + ' td.c-cu .ln', { hasText: '납품예정일 확인' }).count(), 0);
@@ -468,7 +469,7 @@ T['3칸: 칸 머리가 고객 답 · 내 차례 · 내부 답이고, 쓴 칸대�
   assert.equal(await p.locator(row + ' td.c-cu .ln', { hasText: '도면 승인 회신' }).count(), 1);
   // 내 차례 줄의 "내부 →": 그 일은 끝, 내부 답 칸에 이어진 줄
   const ln = p.locator(row + ' td.c-me .ln:not(.done)').first(), id = await ln.getAttribute('data-id');
-  await ln.locator('.lwait.in').click(); await p.waitForTimeout(150);
+  await ln.hover(); await ln.locator('.lwait.in').click(); await p.waitForTimeout(150);
   assert.equal(await p.locator(row + ' td.c-in textarea.tedit').count(), 1);
   await p.keyboard.type(' 내부 확인'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
   d = await docOf(p);
@@ -633,6 +634,18 @@ T['줄을 눌러도 펼쳐지는 상자는 없고 그 자리 글 고치기만 �
   const ln = p.locator('td.c-in .ln').first(); await ln.click({ position: { x: 4, y: 4 } }); await p.waitForTimeout(100);
   assert.equal(await p.locator('.card').count(), 0); assert.equal(await p.locator('textarea.tedit').count(), 1);
   await p.keyboard.press('Escape'); await ln.hover(); assert.equal(await p.locator('[data-a="itemMore"]').count(), 0);
+  assert.deepEqual(h.errors, []); await h.close();
+};
+
+T['모든 줄에 올리면 이어 달기 단추가 매번: 내 차례 줄은 ← 내부 / 고객 →, 회신 대기 줄은 → 내 차례, 끝난 줄에서도 여러 번'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page, row = 'tr[data-id="t2"]';
+  await p.locator(row + ' td[data-side="me"] .qline').click(); await p.keyboard.type('여러 갈래'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  const src = p.locator(row + ' td.c-me .ln', { hasText: '여러 갈래' });
+  for (const [k, t] of [['in', '내부1'], ['in', '내부2'], ['cu', '고객1']]) { await src.hover(); await src.locator('.lwait.' + k).click(); await p.keyboard.press('Control+a'); await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
+  assert.equal(await p.locator(row + ' td.c-in .ln:not(.done)').count(), 2); assert.equal(await p.locator(row + ' td.c-cu .ln:not(.done)', { hasText: '고객1' }).count(), 1);
+  const w = p.locator(row + ' td.c-in .ln', { hasText: '내부1' }); assert.equal(await w.locator('input[type=checkbox]').count(), 1);   // 회신 대기 줄에도 체크
+  for (const t of ['다음1', '다음2']) { await w.hover(); await w.locator('[data-a="itToMe"]').click(); await p.keyboard.press('Control+a'); await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
+  assert.equal(await p.locator(row + ' td.c-me .ln:not(.done)', { hasText: '다음' }).count(), 2);
   assert.deepEqual(h.errors, []); await h.close();
 };
 

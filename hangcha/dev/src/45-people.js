@@ -34,15 +34,13 @@ function pwBoxHtml(it) {
   if (ui.pPick !== it.id) return '';
   var side = whoOf(it), c = IX.cs[it.caseId], co = c && IX.company[c.companyId];
   return '<div class="pbox" data-a="noop">' +
-    '<input class="inp pq" data-fk="pq" data-i="pFilter" data-e="pEnter" data-id="' + it.id + '" autocomplete="off" placeholder="이름 입력하고 Enter (처음 보는 사람은 이름/부서)" aria-label="담당자 이름">' +
+    '<input class="inp pq" data-fk="pq" data-i="pFilter" data-e="pEnter" data-id="' + it.id + '" autocomplete="off" placeholder="이름/부서" aria-label="담당자 이름">' +
     '<div class="plist" id="plist">' + pListHtml(it, '') + '</div>' +
-    '<div class="prow"><span class="hint">' + (side === 'in' ? '우리 회사 사람' : esc(co ? co.name : '고객') + ' 사람') + '만 보여 · 부서는 더보기 › 사람 목록에서 한 번에 고쳐</span><span class="sp"></span>' +
-    (it.pid ? '<button type="button" class="btn sm" data-a="pClear" data-id="' + it.id + '">담당자 빼기</button>' : '') +
-    '<button type="button" class="btn sm" data-a="pClose">닫기</button></div></div>';
+    (it.pid ? '<div class="prow"><button type="button" class="btn sm" data-a="pClear" data-id="' + it.id + '">담당자 빼기</button></div>' : '') + '</div>';
 }
 function pListHtml(it, q) {
   var ps = peopleFor(it).filter(function (p) { return pMatch(p, q); }).slice(0, 8);
-  if (!ps.length) return '<div class="pnone">' + (q ? 'Enter 치면 "' + esc(pParse(q).name) + '"' + (pParse(q).dept ? ' (' + esc(pParse(q).dept) + ')' : '') + ' 새로 추가' : '아직 적은 사람이 없어. 이름 쓰고 Enter') + '</div>';
+  if (!ps.length) return q ? '<div class="pnone">+ ' + esc(pParse(q).name) + (pParse(q).dept ? ' · ' + esc(pParse(q).dept) : '') + '</div>' : '';
   return ps.map(function (p, i) { return '<button type="button" class="popt' + (i === 0 && q ? ' top' : '') + (p.id === it.pid ? ' on' : '') + '" data-a="pSet" data-id="' + it.id + '" data-p="' + p.id + '"><b>' + esc(p.name) + '</b>' + (p.dept ? '<span>' + esc(p.dept) + '</span>' : '') + '</button>'; }).join('');
 }
 /* "김철수/구매팀", "김철수 · 구매팀", "김철수, 구매팀" → 이름 + 부서 */
@@ -89,7 +87,7 @@ function peopleDlgHtml() {
       return '<div class="pedit"><input class="inp" data-c="pName" data-p="' + p.id + '" value="' + esc(p.name) + '" aria-label="이름"><input class="inp" data-c="pDept" data-p="' + p.id + '" value="' + esc(p.dept || '') + '" placeholder="부서" aria-label="부서"><span class="mut">줄 ' + n + '</span><button type="button" class="btn sm" data-a="pDel" data-p="' + p.id + '" aria-label="지우기">지우기</button></div>';
     }).join('') + '</div>';
   }).join('');
-  return dlg('사람 목록', body || '<p class="mut">아직 적은 사람이 없어. 회신 대기 줄의 "+ 담당자"에서 이름을 쓰면 여기에 모여.</p>', '<span class="sp"></span><button class="btn pri" data-a="closeModal">닫기</button>');
+  return dlg('사람 목록', body || '', '<span class="sp"></span><button class="btn pri" data-a="closeModal">닫기</button>');
 }
 CHG.pName = function (el) { var p = IX.person[el.getAttribute('data-p')], v = (el.value || '').replace(/\s+/g, ' ').trim(); if (!p || !v || v === p.name) return; change(function () { p.name = v; touch('people', p); }, '이름을 바꿨어'); };
 CHG.pDept = function (el) { var p = IX.person[el.getAttribute('data-p')], v = (el.value || '').replace(/\s+/g, ' ').trim(); if (!p || v === (p.dept || '')) return; change(function () { p.dept = v; touch('people', p); }, '부서를 바꿨어'); };
