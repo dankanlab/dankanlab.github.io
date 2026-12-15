@@ -61,7 +61,7 @@ function init() {
       if (v && v.build > CFG.build) verGate(v.build);
     }).catch(function () {});
   }
-  checkVer(); setInterval(checkVer, 5 * MIN);
+  checkVer(); setInterval(checkVer, 2 * MIN); window.addEventListener('focus', checkVer); window.addEventListener('pageshow', checkVer);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVer(); });
 }
 init();
