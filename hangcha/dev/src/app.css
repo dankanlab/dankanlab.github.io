@@ -4,8 +4,8 @@
  * 글자 6단계 12·13·14·15(본문)·17·20 / 간격 4px 배수 / 높이 3종 28·32·36 / 모서리 4·6·10·14 */
 :root{
   --bg:#F3F4F6; --surface:#FFFFFF; --sunken:#F6F7F9; --hover:#F1F3F6; --press:#E8EBEF;
-  --line:#E7EAEE; --line-2:#D5DAE1; --line-3:#B9C1CC;
-  --t1:#14171C; --t2:#4A5361; --t3:#727B89; --t4:#A4ACB8;
+  --line:#E1E5EA; --line-2:#CCD2DA; --line-3:#AEB7C3;
+  --t1:#14171C; --t2:#434C59; --t3:#5E6774; --t4:#8A93A0;
   --accent:#2459D9; --accent-h:#1D4BBB; --accent-bg:#EDF2FE; --accent-bg2:#DCE7FC; --accent-line:#A9BFF2; --accent-t:#1C46AE;
   --red:#C8281E; --red-bg:#FDECEA; --red-line:#F3C1BC; --red-t:#A31D15;
   --amber-bg:#FFF3D6; --amber-line:#EFD9A0; --amber-t:#7A4700;
@@ -21,7 +21,7 @@
   --sh-dlg:0 24px 56px rgba(16,24,40,.26);
   --ring:0 0 0 3px rgba(36,89,217,.18);
   --case-w:340px; --side-w:520px;
-  --co-bg:#E2E7EE; --co-bar:#2B3340; --hd-h:52px;
+  --co-bg:#263042; --co-bar:#263042; --hd-h:52px;
 }
 
 /* ═════════ 2. 바탕 ═════════ */
@@ -188,10 +188,11 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
 .bd tbody td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
 .bd tbody td.cell,.bd thead th.c-me,.bd thead th.c-wait{border-left:1px solid var(--line)}
 .bd tbody tr{cursor:pointer}
-.bd tbody tr.sel td{background:#F4F7FE}
-.bd tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+/* 고른 줄: 진한 파랑 바탕 + 왼쪽 굵은 파란 띠 + 이름 파랑 (어디를 눌렀는지 바로 보이게) */
+.bd tbody tr.sel td{background:#E3ECFD !important}
+.bd tbody tr.sel td:first-child{box-shadow:inset 5px 0 0 var(--accent) !important}
+.bd tbody tr.sel .nm{color:var(--accent-t) !important}
 .bd tbody tr.dim td{background:var(--sunken)}
-.bd tbody tr.dim.sel td{background:#EEF2FA}
 .bd tbody tr.dim .nm{color:var(--t3)}
 .bd tbody tr.dim .sub,.bd tbody tr.dim .ck2{color:var(--t4)}
 .bd tbody tr.dim .pn{background:#DDE1E6;color:#7A828E}
@@ -202,15 +203,23 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
 
 /* 업체 머리줄: 표 전체 너비라 이름이 길어도 안 꺾임 */
 /* 업체마다 한 덩어리: 진한 머리줄(왼쪽 굵은 띠 + 큰 이름) + 업체 사이 빈 띠. 건 줄(흰색) · 쉬는 줄(연회색)과 확실히 다르게 */
-.bd tbody tr.cohr th{padding:0 8px 0 0;height:44px;background:var(--co-bg);border-top:0;border-bottom:1px solid var(--line-3);text-align:left;font-weight:400;cursor:pointer}
+/* 업체 줄: 진한 남색 띠 + 흰 글씨. 건 줄(흰색)과 한눈에 다르게 */
+.bd tbody tr.cohr th{padding:0 8px 0 0;height:46px;background:var(--co-bg);border-top:0;border-bottom:0;color:#fff;text-align:left;font-weight:400;cursor:pointer}
 .bd tbody tr.cohr+tr>td{border-top:0}
-.cohw{display:flex;align-items:center;gap:8px;min-width:0;height:44px;padding-left:12px;box-shadow:inset 4px 0 0 var(--co-bar)}
-.coname{flex:0 1 auto;min-width:0;font-size:var(--fs-lg);font-weight:800;letter-spacing:-.015em;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cocnt{flex:none;font-size:var(--fs-sm);font-weight:500;color:var(--t2);white-space:nowrap}
+.cohw{display:flex;align-items:center;gap:8px;min-width:0;height:46px;padding-left:12px}
+.coname{flex:0 1 auto;min-width:0;font-size:var(--fs-lg);font-weight:800;letter-spacing:-.015em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cofull{flex:0 1 auto;min-width:0;max-width:280px;font-size:var(--fs-sm);font-weight:500;color:#B7C0CE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cocon{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0;max-width:46%;margin-left:auto;height:26px;padding:0 8px;border:0;border-radius:var(--r-sm);background:transparent;color:#D5DBE5;font-size:var(--fs-sm);text-align:left}
+.cocon .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cocon.empty{color:#9AA5B5;font-weight:500}
+.cocon:hover{background:rgba(255,255,255,.12);color:#fff}
+.cocnt{flex:none;font-size:var(--fs-sm);font-weight:500;color:#B7C0CE;white-space:nowrap}
 .bd tbody tr.cogap td{height:16px;padding:0;background:var(--bg);border-top:1px solid var(--line-3);border-bottom:1px solid var(--line-3);cursor:default}
-.cohr .pm{background:var(--surface)}
-.coadd{display:inline-flex;align-items:center;gap:2px;flex:none;margin-left:auto;height:26px;padding:0 8px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--accent-t);font-size:var(--fs-sm);font-weight:600;white-space:nowrap}
-.coadd:hover{background:var(--surface)}
+.cohr .pm{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.cohr .pm:hover{border-color:#fff;color:#fff}
+.coadd{display:inline-flex;align-items:center;gap:3px;flex:none;margin-left:4px;height:28px;padding:0 10px 0 8px;border:1px solid #fff;border-radius:var(--r-sm);background:#fff;color:var(--accent-t);font-weight:700;font-size:var(--fs-sm);font-weight:600;white-space:nowrap}
+.coadd:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.grp .coadd{border-color:var(--accent-line);background:var(--surface)}
 .fsum{display:inline-flex;flex-wrap:wrap;gap:4px;flex:none}
 .coaddrow{display:inline-flex;align-items:center;gap:4px;margin:12px 12px 16px;height:var(--h-md);padding:0 12px;border:1px dashed var(--line-3);border-radius:var(--r-sm);background:transparent;color:var(--t2);font-size:var(--fs-md);font-weight:500}
 .coaddrow:hover{border-color:var(--accent);border-style:solid;background:var(--accent-bg);color:var(--accent-t)}
@@ -220,6 +229,16 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
 /* 접기 +/- */
 .pm{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;height:18px;padding:0;border:1px solid var(--line-2);border-radius:var(--r-xs);background:var(--surface);color:var(--t2)}
 .pm:hover{border-color:var(--accent);color:var(--accent-t)}
+/* 접힘은 파랗게 채운 + , 펼침은 흰 − : 한눈에 갈리게 */
+.pm[aria-expanded="false"],.cohr .pm[aria-expanded="false"]{border-color:var(--accent);background:var(--accent);color:#fff}
+.pm[aria-expanded="false"]:hover{background:var(--accent-h);color:#fff}
+/* 접힌 업체: 남색 대신 파란 띠 + '접힘' */
+.bd tbody tr.cohr.cofold th{background:#3B5BA9}
+.cohr .foldtag{background:#fff;color:#3B5BA9}
+.cohr .fsum .chip{background:rgba(255,255,255,.92)}
+.bd tbody tr.cfold td{background:var(--accent-bg)}
+.bd tbody tr.cfold td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.foldtag{flex:none;height:20px;padding:0 7px;border-radius:10px;background:var(--accent);color:#fff;font-size:var(--fs-xs);font-weight:700;line-height:20px;white-space:nowrap}
 
 /* 건 칸 */
 .cs{display:flex;align-items:flex-start;gap:8px;min-width:0;position:relative}
@@ -236,9 +255,11 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
 .qi{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:var(--r-xs);background:transparent;color:var(--t3)}
 .qi:hover{background:var(--surface);color:var(--accent-t);box-shadow:inset 0 0 0 1px var(--accent-line)}
 /* 건 줄에 올리면 뜨는 단추(고정 메모 · 하위 건). 자리는 늘 잡아 둬서 글이 안 밀림 */
-.ctools{display:inline-flex;flex:none;gap:1px;margin:-1px 0;visibility:hidden}
-.bd tbody tr:hover .ctools,.bd tbody tr.sel .ctools,.ctools:focus-within{visibility:visible}
-@media (hover:none){.ctools{visibility:visible}}
+.ctools{display:inline-flex;flex:none;gap:4px;margin:-1px 0}
+.ctool{display:inline-flex;align-items:center;gap:1px;height:22px;padding:0 7px 0 5px;border:1px solid var(--line-2);border-radius:var(--r-xs);background:var(--surface);color:var(--t2);font-size:var(--fs-xs);font-weight:600;white-space:nowrap}
+.ctool .ico{width:12px;height:12px}
+.ctool:hover{border-color:var(--accent);color:var(--accent-t);background:var(--accent-bg)}
+.cedit{flex:1 1 auto;min-width:0;height:28px;margin:-2px 0;padding:0 8px;font-size:var(--fs-base);font-weight:600;border-color:var(--accent);box-shadow:var(--ring)}
 /* 고정 메모(전체 판): 이름은 흐리게, 값은 진하게. 누르면 그 자리에서 고침 */
 .fxs{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);column-gap:8px;width:100%;margin-top:5px;padding:2px 6px 2px 8px;border:0;border-left:2px solid var(--line-2);border-radius:0 var(--r-xs) var(--r-xs) 0;background:transparent;text-align:left;font-size:var(--fs-sm);line-height:20px;cursor:pointer}
 .fxs:hover{background:var(--hover);border-left-color:var(--accent)}
@@ -266,12 +287,17 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
 .factp{width:380px;max-width:calc(100vw - 16px)}
 .ncp{width:340px;max-width:calc(100vw - 16px)}
 .whead{padding:12px 20px}
-.bd tbody tr.lotr .cs{padding-left:18px}
-.lotbar{position:absolute;left:6px;top:-9px;bottom:-9px;width:0;border-left:1.5px solid var(--line-2)}
-.lotbar::after{content:'';position:absolute;left:-1.5px;top:21px;width:9px;border-top:1.5px solid var(--line-2)}
-.bd tbody tr.lotr.lotlast .lotbar{bottom:auto;height:22px}
+/* 위 · 아래 단계: 윗줄(주문 · 건)은 크고 굵게, 아랫줄(회차 · 하위)은 크게 들여 쓰고 '회차/하위' 표시 + 굵은 연결선 */
+.bd tbody tr.ordr .nm{font-size:var(--fs-lg);font-weight:800}
+.bd tbody tr.lotr .cs{padding-left:44px}
+.bd tbody tr.lotr .nm{font-weight:600}
+.kidtag{flex:none;align-self:center;height:18px;padding:0 6px;border:1px solid var(--line-3);border-radius:9px;background:var(--surface);color:var(--t2);font-size:11px;font-weight:700;line-height:16px;white-space:nowrap}
+.lotbar{position:absolute;left:12px;top:-9px;bottom:-9px;width:0;border-left:2.5px solid var(--line-3)}
+.lotbar::after{content:'';position:absolute;left:-2.5px;top:20px;width:22px;border-top:2.5px solid var(--line-3)}
+.bd tbody tr.lotr.lotlast .lotbar{bottom:auto;height:21px}
+.bd tbody tr.lotr.lotlast td{border-bottom:1px solid var(--line-3)}
 .bd tbody tr.lotr td:first-child{border-top-color:transparent}
-.bd tbody tr.lotr td:first-child .cs::before{content:'';position:absolute;left:18px;right:-12px;top:-9px;border-top:1px solid var(--line)}
+.bd tbody tr.lotr td:first-child .cs::before{content:'';position:absolute;left:44px;right:-12px;top:-9px;border-top:1px solid var(--line)}
 
 /* 그 자리에서 고치는 칸: 대수 · 운송 · 출하 · 반입 */
 .efs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -329,19 +355,38 @@ tr.cfold td.cell{cursor:pointer}
 .dmore{align-self:flex-start;margin:0 0 0 2px;height:22px;padding:0 6px;border:0;border-radius:var(--r-xs);background:transparent;color:var(--t3);font-size:var(--fs-xs);font-weight:500}
 .dmore:hover{background:var(--hover);color:var(--t1)}
 /* 입력줄: 상자 없이 밑줄만. 쓰는 중에는 파란 밑줄 */
-.qline{display:block;width:100%;height:28px;margin-top:2px;padding:0 8px;border:0;border-bottom:1px solid var(--line-2);border-radius:0;background:transparent;font-size:var(--fs-md);color:var(--t1)}
-.qline::placeholder{color:var(--t4)}
-.qline:hover{border-bottom-color:var(--line-3)}
-.qline:hover::placeholder{color:var(--t3)}
+.qline{display:block;width:100%;height:28px;margin-top:2px;padding:0 8px;border:0;border-bottom:1.5px solid var(--line-3);border-radius:0;background:transparent;font-size:var(--fs-md);color:var(--t1)}
+.qline::placeholder{color:var(--t3)}
+.qline:hover{border-bottom-color:var(--t3)}
+.qline:hover::placeholder{color:var(--t2)}
 .qline:focus{outline:0;border-bottom-color:var(--accent);box-shadow:0 1px 0 var(--accent)}
 /* 하위 일 */
 .ln.subl{margin-left:24px}
 .ln.subl::after{content:'';position:absolute;left:-12px;top:-4px;height:18px;width:9px;border-left:1.5px solid var(--line-2);border-bottom:1.5px solid var(--line-2);border-bottom-left-radius:4px;pointer-events:none}
 .subc{height:20px;padding:0 6px;cursor:pointer;font-weight:600}
-/* 끌어 놓을 자리: 위 · 아래 가장자리 = 그 앞 · 뒤로, 가운데 = 하위로 */
-.ln.dbefore{box-shadow:inset 0 2px 0 var(--accent)}
-.ln.dafter{box-shadow:inset 0 -2px 0 var(--accent)}
-.ln.dinto{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-bg)}
+/* 끌기: 잡을 수 있는 줄은 손 커서, 끄는 중엔 주먹 커서(화면 전체) */
+.ln[data-dg]{cursor:grab}
+html.dragging,html.dragging *{cursor:grabbing !important;user-select:none !important}
+.ln.dsrc,tr.dsrc td{opacity:.35}
+.bd tr[data-id]:not(.cohr) td:first-child .cs{cursor:grab}
+.bd tbody tr.cbefore td{box-shadow:inset 0 4px 0 var(--accent) !important}
+.bd tbody tr.cafter td{box-shadow:inset 0 -4px 0 var(--accent) !important}
+/* 번호 */
+.cno{flex:none;min-width:16px;font-size:var(--fs-sm);font-weight:700;color:var(--t3);font-variant-numeric:tabular-nums}
+.ino{flex:none;min-width:14px;margin-right:-2px;font-size:var(--fs-sm);font-weight:700;line-height:20px;color:var(--t3);font-variant-numeric:tabular-nums}
+.ln.late .ino{color:var(--red-t)}
+/* 끌어 놓을 자리: 위 · 아래 가장자리 = 그 앞 · 뒤로(굵은 파란 줄 + 왼쪽 동그라미), 가운데 = 하위로 */
+.ln.dbefore::after,.ln.dafter::after{content:'';position:absolute;left:-2px;right:0;height:4px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 2px rgba(255,255,255,.9);pointer-events:none;z-index:3;border:0;width:auto}
+.ln.dbefore::after{top:-3px}
+.ln.dafter::after{top:auto;bottom:-3px}
+.ln.dbefore::before,.ln.dafter::before{content:'';position:absolute;left:-7px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:3px solid var(--accent);box-sizing:border-box;pointer-events:none;z-index:4;bottom:auto}
+.ln.dbefore::before{top:-6px}
+.ln.dafter::before{top:auto;bottom:-6px}
+.ln.dinto{box-shadow:inset 0 0 0 2.5px var(--accent);background:var(--accent-bg)}
+.dghost{position:fixed;z-index:80;display:flex;align-items:center;gap:8px;max-width:340px;padding:6px 10px 6px 6px;border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--sh-pop);font-size:var(--fs-md);pointer-events:none;transform:rotate(-1.5deg)}
+.dghost .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dgi{display:inline-flex;align-items:center;gap:3px;flex:none;height:22px;padding:0 8px 0 6px;border-radius:11px;background:var(--accent);color:#fff;font-size:var(--fs-xs);font-weight:700}
+.dlabel{position:fixed;z-index:79;transform:translateX(-100%);height:22px;padding:0 10px;border-radius:11px;background:var(--accent);color:#fff;font-size:var(--fs-xs);font-weight:700;line-height:22px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(36,89,217,.35)}
 /* 흐름(연결)에 든 줄: 왼쪽 가는 띠. 지금 차례(맨 끝)만 진하게 */
 .ln.inch::before{content:'';position:absolute;left:1px;top:6px;bottom:6px;width:3px;border-radius:2px;background:color-mix(in srgb,var(--lc) 45%,#fff)}
 .ln.inch.t3:not(.done)::before{background:var(--lc)}
@@ -622,7 +667,8 @@ textarea.note{min-height:260px;field-sizing:content;resize:vertical;font-size:va
   .bd tbody tr>*{border:0 !important;padding:2px 0 !important;box-shadow:none !important}
   .bd tbody tr.sel{box-shadow:inset 3px 0 0 var(--accent);background:#F4F7FE}
   .bd tbody tr.dim{background:var(--sunken)}
-  .bd tbody tr.cohr{margin-top:14px;padding:0;border-top:1px solid var(--line-3);border-bottom:1px solid var(--line-3);background:var(--co-bg)}
+  .bd tbody tr.cohr{margin-top:14px;padding:0;border:0;background:var(--co-bg)}
+  .bd tbody tr.cohr.cofold{background:#3B5BA9}
   .bd tbody tr.cohr:first-child{margin-top:0}
   .bd tbody tr.cohr th{height:auto;background:transparent}
   .bd tbody tr.cogap{display:none}

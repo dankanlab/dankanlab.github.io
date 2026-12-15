@@ -121,7 +121,7 @@ function templates() { return Object.keys(IX.tpl).map(function (k) { return IX.t
 var KORD = { voy: 0, lot: 0, 'new': 1, past: 2, misc: 3 };
 function casesOf(companyId, closed) {
   var all = Object.keys(IX.cs).map(function (k) { return IX.cs[k]; }).filter(function (c) { return c.companyId === companyId && !!c.closed === !!closed; });
-  var srt = function (a, b) { return (KORD[a.kind] || 0) - (KORD[b.kind] || 0) || (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); };
+  var srt = function (a, b) { return (a.order || 0) - (b.order || 0) || (a.c || 0) - (b.c || 0); };   // 손으로 끌어 정한 순서(order) 그대로
   var tops = all.filter(function (c) { return !isLot(c) || !parentOf(c) || parentOf(c).companyId !== companyId; }).sort(srt), out = [];
   tops.forEach(function (c) { out.push(c); all.filter(function (x) { return isLot(x) && x.parent === c.id && tops.indexOf(x) < 0; }).sort(srt).forEach(function (x) { out.push(x); }); });
   all.forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });   // 주문은 접혔는데 회차만 열려 있는 경우 등

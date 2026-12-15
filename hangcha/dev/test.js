@@ -235,8 +235,7 @@ T['고정 메모: "이름: 값"으로 쓰면 건 칸에 보이고, 고치고 지
 };
 T['하위 건: 이름만 쓰고 Enter로 연달아 만들고, 윗 건 아래에 따로 줄이 생김'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
-  await p.locator('tr[data-id="b1"] .nm').hover(); await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]');
-  await p.keyboard.type('PO 2406'); await p.keyboard.press('Enter'); await p.keyboard.type('PO 2407'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  for (const n of ['PO 2406', 'PO 2407']) { await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]'); await p.keyboard.type(n); await p.keyboard.press('Enter'); }   // 누르면 바로 한 줄 + 이름 칸
   const rows = await p.locator('.bd tbody tr[data-id]:not(.cohr)').evaluateAll(els => els.map(e => [e.querySelector('.nm').textContent, e.classList.contains('lotr')]));
   const i = rows.findIndex(r => r[0] === '유상 부품 PO 3건');
   assert.deepEqual(rows.slice(i, i + 4).map(r => r.join('/')), ['유상 부품 PO 3건/false', 'PO 2406/true', 'PO 2407/true', '전원 장치 고장/false']);
@@ -250,6 +249,9 @@ T['하위 건: 이름만 쓰고 Enter로 연달아 만들고, 윗 건 아래에 
   await p.click('tr[data-id="b1"] .pm'); assert.equal(await p.locator('.bd tbody tr.lotr', { hasText: 'PO 240' }).count(), 1);   // 고른 줄은 남김
   await p.locator('h1').first().click(); assert.equal(await p.locator('.bd tbody tr.lotr', { hasText: 'PO 240' }).count(), 0);
   await p.locator('tr.cohr', { hasText: '업체 B' }).locator('.coadd').click(); await p.keyboard.type('PO 2500'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  const rows2 = await p.locator('.bd tbody tr[data-id]:not(.cohr) .nm').allInnerTexts(); assert.ok(!rows2.includes('새 주문') && !rows2.includes('새 건'), JSON.stringify(rows2));
+  await p.locator('tr.cohr', { hasText: '업체 B' }).locator('.coadd').click(); await p.keyboard.press('Escape');   // 이름을 안 써도 줄은 남음
+  assert.equal(await p.locator('.bd tbody tr[data-id]', { hasText: '새 ' }).count(), 1);
   assert.equal(await p.locator('.bd tbody tr[data-id]', { hasText: 'PO 2500' }).count(), 1);
   assert.deepEqual(h.errors, []);
   await h.close();
@@ -291,8 +293,7 @@ T['한 줄에서 답 기다림이 둘로 갈리면 갈래마다 색이 다르고
 
 T['메일 제목에 하위 건 이름(PO 번호)이 있으면 그 줄에 붙음'] = async () => {
   const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
-  await p.locator('tr[data-id="b1"] .nm').hover(); await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]');
-  await p.keyboard.type('PO 2406'); await p.keyboard.press('Enter'); await p.keyboard.type('PO 2407'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  for (const n of ['PO 2406', 'PO 2407']) { await p.click('tr[data-id="b1"] [data-a="newCaseOpen"]'); await p.keyboard.type(n); await p.keyboard.press('Enter'); }   // 누르면 바로 한 줄 + 이름 칸
   await p.click('.hd [data-a="mailOpen"]');
   await p.fill('[data-fk="mraw"]', 'From: buyer@beta.example\nSent: Monday, December 14, 2026 9:10 AM\nSubject: RE: po 2407 ETA update\n\nbody\nFrom: buyer@beta.example\nSent: Monday, December 14, 2026 9:30 AM\nSubject: Power supply warranty\n');
   const picked = await p.locator('#mpRows select[data-c="mailCase"]').evaluateAll(els => els.map(e => e.options[e.selectedIndex].textContent));
@@ -301,6 +302,25 @@ T['메일 제목에 하위 건 이름(PO 번호)이 있으면 그 줄에 붙음'
   await p.click('#mpSave');
   await p.locator('.bd tbody tr.lotr', { hasText: 'PO 2407' }).locator('.nm').click();
   assert.ok(/po 2407 ETA update/.test(await p.locator('.side').innerText()));
+  assert.deepEqual(h.errors, []);
+  await h.close();
+};
+
+T['건끼리 끌어서 순서를 바꾸고, 건 · 안건에 번호가 붙고, 끝 칸은 없음'] = async () => {
+  const h = await H.open({ mode: 'local', seed: 'demo', now: NOW }), p = h.page;
+  const names = () => p.locator('tr.cohr', { hasText: '업체 B' }).evaluate(tr => { const out = []; let x = tr.nextElementSibling; while (x && !x.classList.contains('cohr')) { if (x.dataset.id) out.push(x.querySelector('.cno').textContent + ' ' + x.querySelector('.nm').textContent); x = x.nextElementSibling; } return out; });
+  assert.deepEqual(await names(), ['1 유상 부품 PO 3건', '2 전원 장치 고장']);
+  const src = p.locator('tr[data-id="b2"] .nm'), dst = p.locator('tr[data-id="b1"]');
+  const bs = await src.boundingBox(), bd = await dst.boundingBox();
+  await p.mouse.move(bs.x + 10, bs.y + bs.height / 2); await p.mouse.down(); await p.mouse.move(bs.x + 10, bs.y - 6, { steps: 3 });
+  await p.mouse.move(bd.x + 200, bd.y + 6, { steps: 5 });
+  assert.equal(await p.locator('html.dragging').count(), 1); assert.equal(await p.locator('tr.cbefore').count(), 1); assert.equal(await p.locator('#dlabel').innerText(), '여기로 이동');
+  await p.mouse.up(); await p.waitForTimeout(200);
+  assert.deepEqual(await names(), ['1 전원 장치 고장', '2 유상 부품 PO 3건']);
+  assert.equal(await p.locator('.bd thead th').count(), 3);                       // 건 · 내 차례 · 답 기다림
+  const nums = await p.locator('tr[data-id="t1"] td[data-side="me"] .ln:not(.done) .ino').allInnerTexts();
+  assert.deepEqual(nums, nums.map((_, i) => String(i + 1)));
+  assert.equal(await p.locator('tr[data-id="t1l1"] .cno').innerText(), '1-1');
   assert.deepEqual(h.errors, []);
   await h.close();
 };

@@ -56,7 +56,7 @@ const audit = () => {
       await p.locator('.coadd[data-a="newCaseOpen"]').first().click(); await S('22-newcase'); await p.keyboard.press('Escape');
       if (seed === 'stress') {
         await sel('s0p'); await S('23-subcases'); await unsel();
-        await p.locator('tr[data-id="s0p"] .nm').hover(); await p.locator('tr[data-id="s0p"] [data-a="newCaseOpen"]').click(); await S('24-newsub'); await p.keyboard.press('Escape');
+        await p.locator('tr[data-id="s0p"] [data-a="newCaseOpen"]').click(); await S('24-newsub'); await p.keyboard.press('Escape');
         await sel('s0p1'); await S('25-subcase-sel');
         await unsel(); await p.locator('tr[data-id="s1o"] td.cell[data-side="me"] .ln').first().hover(); await S('26-branch');
       }

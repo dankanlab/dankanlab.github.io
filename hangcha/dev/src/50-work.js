@@ -106,7 +106,7 @@ function workCenterHtml() {
   h += '<div class="col"><div class="row" style="min-height:24px"><strong class="st2">' + (sel ? '이 단계 메일 · 메모' : '메일 · 메모') + '</strong><span class="hint">' + stepLogs.length + '</span></div>' +
     stepLogs.slice(0, 30).map(function (l) {
       return '<div class="box" data-a="logEdit" data-id="' + l.id + '"><span class="bb"><span class="b1">' + esc(l.text) + '</span><span class="b2">' + esc(fmtMDW(l.t) + ' ' + fmtHM(l.t) + (l.sum ? ' · ' + l.sum : '')) + '</span></span>' + fromChip(l.from, true) + '</div>';
-    }).join('') + logAddHtml('logAdd', '메일 · 메모 한 줄 입력') +
+    }).join('') + logAddHtml('logAdd', '메일 · 메모를 여기에 입력하고 Enter') +
     '<div class="row"><button class="btn sp" data-a="mailOpen" data-id="' + c.id + '">메일 여러 통 붙이기</button></div></div></div>';
   // 이 건 전체 기록
   var logs = logsOf(c.id).filter(function (l) { return !(l.from === 'sys' && l.itemId); }).sort(function (a, b) { return b.t - a.t; });

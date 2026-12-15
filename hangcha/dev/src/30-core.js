@@ -147,6 +147,7 @@ document.addEventListener('click', function (e) {
   if (window.__lpAt && Date.now() - window.__lpAt < 450) { e.preventDefault(); e.stopPropagation(); return; }   // 길게 누른 뒤 따라오는 클릭은 무시
   if (ui.menu || ui.pop) { if (!t.closest('.menu,.pop') && !t.closest('[data-a="menu"],[data-a="stepPop"],[data-a="logPop"],[data-a="efOpen"],[data-a="factOpen"],[data-a="newCaseOpen"],#toast')) { closeFloat(); render(); return; } }
   var wasEdit = false;
+  if (ui.editCase && !t.closest('.cedit')) { ui.editCase = ''; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.editItem && !t.closest('.tedit')) { ui.editItem = ''; wasEdit = true; if (!t.closest('[data-a]')) { render(); return; } }
   if (ui.linkFrom && !t.closest('.ln.ltgt,.lnew,.linkbar')) { e.preventDefault(); e.stopPropagation(); ui.linkFrom = ''; render(); return; }   // 연결 모드: 점 말고 다른 데 누르면 바로 끝
   var el = t.closest('[data-a]');
@@ -187,6 +188,7 @@ document.addEventListener('keydown', function (e) {
   var el = e.target;
   if (e.key === 'Escape') {
     if (ui.editItem) { ui.editItem = ''; render(); return; }
+    if (ui.editCase) { ui.editCase = ''; render(); return; }
     if (ui.linkFrom) { ui.linkFrom = ''; render(); return; }
     if (closeFloat()) { render(); return; }
     if (ui.modal) { if (ui.modal.type !== 'tpl' && ui.modal.type !== 'mail') { ui.modal = null; render(); } return; }

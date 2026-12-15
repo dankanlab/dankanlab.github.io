@@ -9,7 +9,8 @@ function modalHtml() {
   if (m.type === 'adopt') return dlg('이 PC에 있던 자료를 합칠까?', '<p>로그인하기 전에 이 PC에만 저장해 둔 건이 ' + m.n + '개 있어. 지금 로그인한 계정 자료에 합치면 다른 기기에서도 보여.</p>', '<button class="btn sp" data-a="closeModal">그냥 두기</button><button class="btn pri" data-a="adopt">합치기</button>');
   if (m.type === 'case') return caseDlgHtml(m);
   if (m.type === 'cos') return cosDlgHtml(m);
-  if (m.type === 'coNew') return '<div class="ov" data-a="ovClick"><div class="dlg" role="dialog" aria-modal="true" aria-label="업체 추가"><div class="dlg-h"><h2>업체 추가</h2><button class="btn txt sp" data-a="closeModal">닫기</button></div><div class="dlg-b">' + fld('업체 이름', '<input type="text" class="inp lg" data-fk="coNewName" data-m="modal.name" data-e="coNewSave" value="' + esc(m.name || '') + '" placeholder="예: 업체 C">') + (m.err ? '<span class="chip red">' + esc(m.err) + '</span>' : '') + '<span class="mut s14">만들면 전체 판 맨 아래에 생겨. 그 옆 + 건 추가로 주문이나 건을 넣으면 돼.</span></div><div class="dlg-f"><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="coNewSave">만들기</button></div></div></div>';
+  if (m.type === 'coNew') return coDlgHtml(m);
+  if (m.type === 'coNew_old') return '<div class="ov" data-a="ovClick"><div class="dlg" role="dialog" aria-modal="true" aria-label="업체 추가"><div class="dlg-h"><h2>업체 추가</h2><button class="btn txt sp" data-a="closeModal">닫기</button></div><div class="dlg-b">' + fld('업체 이름', '<input type="text" class="inp lg" data-fk="coNewName" data-m="modal.name" data-e="coNewSave" value="' + esc(m.name || '') + '" placeholder="예: 업체 C">') + (m.err ? '<span class="chip red">' + esc(m.err) + '</span>' : '') + '<span class="mut s14">만들면 전체 판 맨 아래에 생겨. 그 옆 + 건 추가로 주문이나 건을 넣으면 돼.</span></div><div class="dlg-f"><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="coNewSave">만들기</button></div></div></div>';
   if (m.type === 'settings') return dlg('설정', '<div class="cdl2">' + fld('항공은 며칠 걸려?', '<input type="number" min="0" inputmode="numeric" class="inp lg" data-m="modal.air" value="' + esc(m.air) + '" placeholder="예: 5">') + fld('해운은 며칠 걸려?', '<input type="number" min="0" inputmode="numeric" class="inp lg" data-m="modal.sea" value="' + esc(m.sea) + '" placeholder="예: 35">') + '</div><small class="mut">출하해서 고객사 반입까지 걸리는 날. 넣어 두면 반입일과 운송 방식만 골라도 출하일이 자동으로 채워져. 출하일을 직접 고치면 그 값을 지켜.</small>' + fld('우리 회사 메일 주소의 @ 뒷부분', '<input type="text" class="inp lg" data-fk="own" data-m="modal.own" data-e="settingsSave" value="' + esc(m.own) + '" placeholder="예: mycompany.com">', '메일 붙이기에서 내부 메일과 고객 메일을 가를 때 써. 여러 개면 쉼표로 나눠.'), '<button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="settingsSave">저장</button>');
   if (m.type === 'import') return dlg('파일에서 가져오기', '<p>파일 안에 업체 ' + m.n.co + '곳, 건 ' + m.n.cs + '개, 안건 ' + m.n.it + '개, 기록 ' + m.n.lg + '줄이 있어.</p><p class="mut">합치기는 지금 자료를 그대로 두고 파일 내용을 더해. 같은 줄은 더 나중에 고친 쪽이 남아.</p><p class="mut">통째로 바꾸기는 지금 자료를 지우고 파일 내용만 남겨. 바로 되돌리기로 취소할 수 있어.</p>', '<button class="btn danger" data-a="importDo" data-v="replace">통째로 바꾸기</button><button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="importDo" data-v="merge">합치기</button>');
   if (m.type === 'log') return logDlgHtml(m);
@@ -451,13 +452,29 @@ ACT.mailSave = function () {
 };
 
 /* 업체 추가: 이름 하나만 쓰면 끝 */
-ACT.coNew = function () { closeFloat(); ui.modal = { type: 'coNew', name: '' }; ui.focus = 'coNewName'; render(); };
+/* 업체 추가 · 정보: 짧은 이름(판에 크게) + 정식 이름 · 담당자 연락처(판에 작고 연하게) */
+ACT.coNew = function () { closeFloat(); ui.modal = { type: 'coNew', id: '', name: '', full: '', contact: '', domains: '' }; ui.focus = 'coNewName'; render(); };
+ACT.coEdit = function (el, e) {
+  if (e) e.stopPropagation();
+  var co = IX.company[el.getAttribute('data-id')]; if (!co) return; closeFloat();
+  ui.modal = { type: 'coNew', id: co.id, name: co.name, full: co.full || '', contact: co.contact || '', domains: co.domains || '' }; ui.focus = 'coNewName'; render();
+};
+function coDlgHtml(m) {
+  var b = fld('짧은 이름 (판에 크게 보여)', '<input type="text" class="inp lg" data-fk="coNewName" data-m="modal.name" data-e="coNewSave" value="' + esc(m.name || '') + '" placeholder="예: 업체 A">') +
+    fld('정식 이름 (작고 연하게)', '<input type="text" class="inp lg" data-m="modal.full" data-e="coNewSave" value="' + esc(m.full || '') + '" placeholder="예: Alpha Industries Co., Ltd.">') +
+    fld('담당자 · 연락처', '<textarea class="inp" rows="3" data-m="modal.contact" placeholder="한 줄에 한 사람씩&#10;예: John Kim (구매) +49 123 4567 · john@alpha.example">' + esc(m.contact || '') + '</textarea>', '업체 줄에 작게 늘 보여. 여러 명이면 줄을 나눠.') +
+    fld('메일 주소 뒷부분', '<input type="text" class="inp" data-m="modal.domains" data-e="coNewSave" value="' + esc(m.domains || '') + '" placeholder="예: alpha.example">', '메일 붙이기에서 이 업체 메일을 알아서 찾아. 없으면 비워 둬.') +
+    (m.err ? '<span class="chip red" style="align-self:flex-start">' + esc(m.err) + '</span>' : '');
+  return dlg(m.id ? '업체 정보' : '업체 추가', b, '<button class="btn sp" data-a="closeModal">취소</button><button class="btn pri" data-a="coNewSave">' + (m.id ? '저장' : '만들기') + '</button>');
+}
 ACT.coNewSave = ENT.coNewSave = function () {
   var m = ui.modal; if (!m || m.type !== 'coNew') return;
   var name = (m.name || '').trim(); if (!name) { m.err = '업체 이름을 써줘.'; ui.focus = 'coNewName'; render(); return; }
-  var ex = companies().filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
+  var ex = companies().filter(function (x) { return x.id !== m.id && x.name.toLowerCase() === name.toLowerCase(); })[0];
   if (ex) { m.err = '이미 있는 업체야.'; ui.focus = 'coNewName'; render(); return; }
   ui.modal = null;
-  change(function () { put('companies', { id: uid(), name: name, order: companies().length + 1, domains: '' }); }, '업체를 만들었어: ' + name);
+  var full = (m.full || '').trim(), contact = (m.contact || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n'), domains = (m.domains || '').trim(), co = m.id && IX.company[m.id];
+  if (co) { change(function () { co.name = name; co.full = full; co.contact = contact; co.domains = domains; touch('companies', co); }, '업체 정보를 바꿨어'); return; }
+  change(function () { put('companies', { id: uid(), name: name, full: full, contact: contact, order: companies().length + 1, domains: domains }); }, '업체를 만들었어: ' + name);
   setTimeout(function () { var b = document.querySelector('[data-sc="board"]'); if (b) b.scrollTop = b.scrollHeight; }, 50);
 };
